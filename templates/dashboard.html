@@ -11,7 +11,7 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --white:  #FFFFFF;
+    --white:  #ffffff;
     --snow:   #F7F8FC;
     --paper:  #EEF0F7;
     --panel:  #F3F4F8;
@@ -37,7 +37,7 @@
     --shadow-sm:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
   }
 
-  html { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--white); color: var(--ink); }
+  html { font-family: 'Plus Jakarta Sans', sans-serif; background: #dbddde ; color: var(--ink); }
   body { min-height: 100vh; }
   .top-stripe{height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal),var(--emerald),var(--amber),var(--rose));position:sticky;top:0;z-index:201}
 
@@ -77,12 +77,13 @@
     align-items: center;
     gap: 7px;
     padding: 7px 16px;
-    background: transparent;
-    border: 1px solid var(--border);
+    background: var(--white);
+    border: 1px solid var(--white);
     border-radius: 8px;
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 12px;
-    color: var(--muted);
+    font-weight: 600;
+    color: var(--ink);
     text-decoration: none;
     transition: border-color 0.2s, color 0.2s;
   }
@@ -101,10 +102,10 @@
     border: 1px solid;
     animation: fadeIn 0.5s ease both;
   }
-  .risk-banner.high   { background: rgba(255,77,77,0.08);  border-color: rgba(255,77,77,0.25); }
-  .risk-banner.medium { background: rgba(255,152,0,0.08);  border-color: rgba(255,152,0,0.25); }
-  .risk-banner.low    { background: rgba(0,200,83,0.08);   border-color: rgba(0,200,83,0.25); }
-  .risk-banner.safe   { background: rgba(0,200,83,0.08);   border-color: rgba(0,200,83,0.25); }
+  .risk-banner.high   { background: rgba(233, 1, 1, 0.123);  border-color: rgba(255,77,77,0.25); }
+  .risk-banner.medium { background: rgba(255, 153, 0, 0.14);  border-color: rgba(255,152,0,0.25); }
+  .risk-banner.low    { background: rgba(19, 233, 108, 0.138);   border-color: rgba(0,200,83,0.25); }
+  .risk-banner.safe   { background: rgba(0, 230, 96, 0.08);   border-color: rgba(0,200,83,0.25); }
 
   .banner-left { display: flex; align-items: center; gap: 16px; }
   .banner-icon {
@@ -124,6 +125,47 @@
   .medium .banner-title { color: var(--med); }
   .low    .banner-title, .safe .banner-title { color: var(--low); }
   .banner-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  /* Detail chips under the student name */
+  .banner-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; position: relative;
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    color: var(--ink2); background: rgba(255,255,255,0.75); border: 1px solid var(--border);
+    font-family: inherit; line-height: 1.2; cursor: default;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .chip:hover { transform: translateY(-2px); background: var(--white); border-color: var(--border2);
+                box-shadow: 0 4px 10px rgba(17,24,39,0.08); }
+  .chip-ico { font-size: 13px; line-height: 1; opacity: .85; }
+  .chip-key { color: var(--dim); font-weight: 500; }
+  button.chip { cursor: pointer; }
+  button.chip:active { transform: translateY(0) scale(.97); }
+  button.chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .chip.copied { border-color: var(--low); color: var(--low); }
+
+  /* Tooltip from data-tip */
+  .chip[data-tip]::after {
+    content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px);
+    transform: translate(-50%, 4px); white-space: nowrap; pointer-events: none;
+    padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 500;
+    background: var(--ink); color: var(--white); opacity: 0; transition: opacity .15s, transform .15s;
+  }
+  .chip[data-tip]:hover::after, .chip[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Status chip in the risk colour, with a pulsing dot */
+  .chip-status { border-color: transparent; }
+  .high   .chip-status { color: var(--high); background: rgba(220,38,38,0.10); }
+  .medium .chip-status { color: var(--med);  background: rgba(217,119,6,0.10); }
+  .low    .chip-status { color: var(--low);  background: rgba(5,150,105,0.10); }
+  .chip-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; position: relative; }
+  .chip-dot::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor;
+                      animation: chipPulse 1.8s ease-out infinite; }
+  @keyframes chipPulse { from { transform: scale(1); opacity: .6; } to { transform: scale(2.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .chip, .chip[data-tip]::after { transition: none; }
+    .chip-dot::before { animation: none; }
+  }
 
   .risk-prob-pill {
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -213,6 +255,13 @@
     .risk-banner { margin: 14px 16px 0; }
     .charts-row, .bottom-row { grid-template-columns: 1fr; }
   }
+
+/* Header colour, matching the student login page */
+.topbar{background:#381ba0;border-bottom:1px solid #0B1E3D;backdrop-filter:none}
+.topbar .logo{color:#FFFFFF}
+.topbar-divider{background:rgba(255,255,255,0.3)}
+.topbar-label{color:rgba(255,255,255,0.75)}
+.topbar-id{color:#FFFFFF}
 </style>
 </head>
 <body>
@@ -227,13 +276,12 @@
     <span class="topbar-id">#{{ student.id }}</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px">
-    <a href="javascript:history.back()" class="back-btn">&#8592; Back</a>
     {% if session.get('admin_logged_in') %}
-    <a href="/admin" class="back-btn" style="border-color:rgba(37,99,235,0.25);color:var(--blue)">&#9632; Admin dashboard</a>
+    <a href="/admin" class="back-btn">&#9632; Admin dashboard</a>
     {% elif session.get('lecturer_logged_in') %}
-    <a href="/lecturer" class="back-btn" style="border-color:rgba(37,99,235,0.25);color:var(--blue)">&#9632; Lecturer dashboard</a>
+    <a href="/lecturer" class="back-btn">&#9632; Lecturer dashboard</a>
     {% else %}
-    <a href="/student/logout" class="back-btn" style="border-color:rgba(220,38,38,0.25);color:var(--high)">&#8594; Sign out</a>
+    <a href="/student/logout" class="back-btn">&#8594; Sign out</a>
     {% endif %}
   </div>
 </header>
@@ -250,11 +298,22 @@
         background:#1A2B4A;">
     <div>
       <div class="banner-title">{% if student.name %}{{ student.name }} · {% endif %}{{ student.prediction }} — {{ student.risk_level }}</div>
-      <div class="banner-sub">
-        ID #{{ student.id }} &bull; {{ student.gender }} &bull; Age {{ student.age }} &bull;
-        {% if student.risk_level == 'High Risk' %}Immediate attention recommended.
-        {% elif student.risk_level == 'Medium Risk' %}Monitor closely. Some risk factors need improvement.
-        {% else %}Performing well. Keep up the good work!{% endif %}
+      <div class="banner-chips">
+        <button type="button" class="chip" id="copyIdChip" data-id="{{ student.id }}" data-tip="Click to copy ID">
+          <span class="chip-key">ID</span>#{{ student.id }}
+        </button>
+        <span class="chip" data-tip="Gender">
+          <span class="chip-ico">{% if student.gender == 'Female' %}♀{% else %}♂{% endif %}</span>{{ student.gender }}
+        </span>
+        <span class="chip" data-tip="Age">
+          <span class="chip-key">Age</span>{{ student.age }}
+        </span>
+        <span class="chip chip-status" data-tip="Next-semester risk: {{ student.risk_prob }}%">
+          <span class="chip-dot"></span>
+          {% if student.risk_level == 'High Risk' %}Immediate attention recommended
+          {% elif student.risk_level == 'Medium Risk' %}Monitor closely: some risk factors need improvement
+          {% else %}Performing well. Keep up the good work!{% endif %}
+        </span>
       </div>
     </div>
   </div>
@@ -523,6 +582,19 @@
 </main>
 
 <script>
+/* ── Copy student ID chip ── */
+(() => {
+  const chip = document.getElementById('copyIdChip');
+  if (!chip) return;
+  chip.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(chip.dataset.id); }
+    catch { return; }
+    chip.classList.add('copied');
+    chip.dataset.tip = 'Copied!';
+    setTimeout(() => { chip.classList.remove('copied'); chip.dataset.tip = 'Click to copy ID'; }, 1500);
+  });
+})();
+
 const cgpaTrend  = {{ student.cgpa_trend  | tojson }};
 const assessment = {{ student.assessment  | tojson }};
 
@@ -582,7 +654,7 @@ new Chart(document.getElementById('marksChart'), {
       {
         label: 'Final Exam (/120)',
         data: sems.map(s => assessment[s].total_final),
-        backgroundColor: 'rgba(21,101,192,0.7)',
+        backgroundColor: 'rgba(220,38,38,0.72)',
         borderRadius: 4, borderSkipped: false
       }
     ]
@@ -597,9 +669,9 @@ new Chart(document.getElementById('marksChart'), {
       }
     },
     scales: {
-      y: { min:0, max:300, ticks:{color:tickCol,font:{size:11}},
+      y: { min:0, max:300, title:{display:true,text:'Marks',color:'#374151',font:{size:11,weight:'600'}}, ticks:{color:tickCol,font:{size:11}},
            grid:{color:gridCol}, border:{display:false} },
-      x: { ticks:{color:tickCol,font:{size:11}},
+      x: { title:{display:true,text:'Semester',color:'#374151',font:{size:11,weight:'600'}}, ticks:{color:tickCol,font:{size:11}},
            grid:{display:false}, border:{display:false} }
     }
   }

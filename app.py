@@ -2272,6 +2272,7 @@ def api_ethnicity_risk():
             .filter(lecturer_section_filter())
             .group_by(Student.ethnicity).all())
     result = [{"ethnicity": r.ethnicity,
+               "total": r.total,
                "at_risk_pct": round(r.at_risk / r.total * 100, 1) if r.total else 0}
               for r in rows]
     return jsonify(sorted(result, key=lambda x: x["at_risk_pct"], reverse=True))
@@ -2290,6 +2291,7 @@ def api_gender_risk():
             .filter(lecturer_section_filter())
             .group_by(Student.gender).all())
     return jsonify([{"gender": r.gender,
+                     "total": r.total,
                      "at_risk_pct": round(r.at_risk / r.total * 100, 1) if r.total else 0}
                     for r in rows])
 
@@ -2322,6 +2324,26 @@ def api_study_method():
         [{"method": r.study_method, "avg_cgpa": round(float(r.avg_cgpa or 0), 3)}
          for r in rows],
         key=lambda x: x["avg_cgpa"], reverse=True))
+
+
+@app.route("/api/subject-pass-rate")
+@login_required
+def api_subject_pass_rate():
+    rows = (db.session.query(
+                Assessment.semester,
+                Assessment.subject,
+                db.func.count(Assessment.id).label("total"),
+                db.func.sum(db.case((Assessment.pass_fail == "Pass", 1), else_=0)).label("passed"))
+            .join(Student, Student.student_id == Assessment.student_id)
+            .filter(lecturer_section_filter())
+            .filter(Assessment.pass_fail.in_(["Pass", "Fail"]))
+            .group_by(Assessment.semester, Assessment.subject).all())
+    out = {f"Sem {n}": {subj: 0 for subj in SUBJECTS} for n in (1, 2, 3)}
+    for r in rows:
+        key = f"Sem {r.semester}"
+        if key in out:
+            out[key][r.subject] = round((r.passed or 0) / r.total * 100, 1) if r.total else 0
+    return jsonify({"subjects": SUBJECTS, "semesters": out})
 
 
 @app.route("/api/attendance-risk")

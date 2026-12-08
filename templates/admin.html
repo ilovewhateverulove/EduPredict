@@ -28,7 +28,7 @@
   --shadow:0 4px 16px rgba(0,0,0,0.08),0 2px 6px rgba(0,0,0,0.04);
 }
 
-html{font-family:'Plus Jakarta Sans',sans-serif;background:var(--snow);color:var(--ink);font-size:14px}
+html{font-family:'Plus Jakarta Sans',sans-serif;background:#e5e7e9;color:var(--ink);font-size:14px}
 body{min-height:100vh;display:flex;flex-direction:column}
 
 .top-stripe{height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal),var(--emerald),var(--amber),var(--rose))}
@@ -40,14 +40,9 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .logo-mark{width:24px;height:24px;background:linear-gradient(135deg,var(--violet),var(--blue));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
 .tb-sep{width:1px;height:18px;background:var(--border)}
 .tb-tag{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase}
-.live-pill{display:flex;align-items:center;gap:6px;padding:4px 12px;background:var(--low-lt);border:1px solid var(--low-border);border-radius:999px;font-size:11px;font-weight:600;color:var(--emerald)}
-.live-dot{width:5px;height:5px;background:var(--emerald);border-radius:50%;animation:blink 1.4s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 .tb-right{display:flex;align-items:center;gap:7px}
 .btn-sm{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;text-decoration:none;display:flex;align-items:center;gap:5px;transition:all .15s}
 .btn-sm:hover{border-color:var(--border2);color:var(--ink);background:var(--snow)}
-.btn-refresh{background:var(--violet-lt);border-color:rgba(124,58,237,0.2);color:var(--violet)}
-.btn-refresh:hover{background:var(--violet-md);border-color:rgba(124,58,237,0.4);color:var(--violet)}
 .btn-logout{border-color:rgba(220,38,38,0.2);color:var(--high)}
 .btn-logout:hover{background:var(--high-lt);border-color:rgba(220,38,38,0.35)}
 .section-select{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--white);font-size:12px;font-weight:700;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif}
@@ -77,9 +72,6 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .sb-badge{margin-left:auto;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:var(--high-lt);color:var(--high);border:1px solid var(--high-border);font-family:'DM Mono',monospace}
 .sb-new{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--emerald);text-decoration:none;border:1px solid rgba(5,150,105,0.2);background:var(--emerald-lt);margin-top:4px;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s}
 .sb-new:hover{background:#A7F3D0;border-color:rgba(5,150,105,0.4)}
-.sb-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
-.sb-footer-text{font-family:'DM Mono',monospace;font-size:9px;color:var(--dim);padding:0 8px;line-height:1.7}
-.sb-footer-text span{color:var(--muted)}
 
 /* MAIN */
 .main{flex:1;padding:20px 22px 48px;overflow-x:hidden}
@@ -99,7 +91,7 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .kv-v::after{background:var(--violet)} .kv-b::after{background:var(--blue)} .kv-t::after{background:var(--teal)}
 .kv-e::after{background:var(--emerald)} .kv-a::after{background:var(--amber)} .kv-r::after{background:var(--rose)}
 .kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.kpi-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.kpi-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#000000}
 .kpi-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px}
 .ki-v{background:var(--violet-lt)} .ki-b{background:var(--blue-lt)} .ki-t{background:var(--teal-lt)}
 .ki-e{background:var(--emerald-lt)} .ki-a{background:var(--amber-lt)} .ki-r{background:var(--rose-lt)}
@@ -183,7 +175,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.spinning{animation:spin .7s linear infinite;display:inline-block}
 
 @media(max-width:900px){
   .sidebar{display:none}
@@ -257,6 +248,21 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .inline-msg.ok{display:block;background:var(--low-lt);border:1px solid var(--low-border);color:var(--low)}
 .inline-msg.err{display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high)}
 @media (max-width:900px){.admin-form,.m-grid3{grid-template-columns:1fr}}
+
+/* Sidebar: dark slate, active item marked with a bar in the header colour */
+.sidebar{background:#222D32;border-right:1px solid #1A2226;padding:16px 0}
+.sb-section{color:#4B646F;padding:0 18px}
+.sb-link{color:#B8C7CE;border-radius:0;border:none;border-left:3px solid transparent;padding:11px 15px;font-weight:500}
+.sb-link:hover{background:#1E282C;color:#FFFFFF}
+.sb-link.active{background:#1E282C;color:#FFFFFF;border:none;border-left:3px solid #381BA0}
+.sb-new{margin:8px 12px 0;background:#381BA0;border-color:#381BA0;color:#FFFFFF}
+.sb-new:hover{background:#4A2BC2;border-color:#4A2BC2}
+
+/* Header colour, matching the student login page */
+.topbar{background:#381ba0;border-bottom:1px solid #0B1E3D;backdrop-filter:none}
+.topbar .logo{color:#FFFFFF}
+.tb-sep{background:rgba(255,255,255,0.3)}
+.tb-tag{color:rgba(255,255,255,0.75)}
 </style>
 </head>
 <body>
@@ -269,7 +275,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     <div class="tb-sep"></div>
     <span class="tb-tag">{{ dashboard_title or 'Admin Dashboard' }}</span>
   </div>
-  <div class="live-pill"><span class="live-dot"></span>Live</div>
   <div class="tb-right">
     {% if is_lecturer and sections %}
     <select class="section-select" onchange="location.href='/lecturer/switch-section/'+this.value+'?tab='+encodeURIComponent(location.hash.slice(1))">
@@ -279,7 +284,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     </select>
     {% endif %}
     <a href="/" class="btn-sm">← Student portal</a>
-    <button class="btn-sm btn-refresh" onclick="refreshSection(this)"><span id="refresh-icon">↻</span> Refresh</button>
     <a href="{{ logout_url or '/admin/logout' }}" class="btn-sm btn-logout">→ Logout</a>
   </div>
 </header>
@@ -312,9 +316,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     <button class="sb-link" onclick="showSection('lecturers',this)"><span class="sb-icon">☰</span>Lecturers &amp; sections</button>
     {% endif %}
     <a href="/predict" class="sb-new"><span>◇</span>New prediction</a>
-    <div class="sb-footer">
-      <div class="sb-footer-text">Dataset:<br><span>outputs/predictions.csv</span></div>
-    </div>
   </aside>
 
   <!-- MAIN -->
@@ -382,7 +383,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <div class="chart-card cc-r"><div class="card-hd"><div class="card-title">At-risk rate by attendance range</div><div class="card-sub">Lower attendance = higher risk</div></div><canvas id="attRiskChart" height="220"></canvas></div>
       </div>
       <div class="grid-2">
-        <div class="chart-card cc-t"><div class="card-hd"><div class="card-title">Avg CGPA by study method</div><div class="card-sub">Which methods correlate with performance</div></div><canvas id="studyMethodChart" height="200"></canvas></div>
+        <div class="chart-card cc-t"><div class="card-hd"><div class="card-title">Pass rate by subject</div><div class="card-sub">Percentage of students passing each subject, by semester</div></div><canvas id="subjectPassChart" height="200"></canvas></div>
         <div class="chart-card cc-a"><div class="card-hd"><div class="card-title">Avg CGPA by parental education</div><div class="card-sub">Socioeconomic context</div></div><canvas id="parentalEduChart" height="200"></canvas></div>
       </div>
     </div>
@@ -660,59 +661,82 @@ const GRID='rgba(0,0,0,0.05)';const TICK='#6B7280';
 const LEGEND={labels:{color:TICK,font:{size:12},boxWidth:12,padding:12}};
 const TOOLTIP={backgroundColor:'#fff',borderColor:'#E5E7EB',borderWidth:1,titleColor:'#111827',bodyColor:'#6B7280',padding:10,cornerRadius:8};
 let charts={};
+Chart.register({id:'valueLabels',afterDatasetsDraw(chart,args,o){
+  if(!o||!o.show)return;const {ctx}=chart;const type=chart.config.type;
+  chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);if(meta.hidden)return;
+    const total=ds.data.reduce((a,b)=>a+(+b||0),0);
+    meta.data.forEach((el,i)=>{const v=ds.data[i];if(v==null)return;ctx.save();
+      ctx.font="700 11px 'Plus Jakarta Sans',sans-serif";
+      if(type==='doughnut'){if(!v)return ctx.restore();const p=el.tooltipPosition();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(v.toLocaleString(),p.x,p.y-7);ctx.font="600 10px 'Plus Jakarta Sans',sans-serif";
+        ctx.fillText((v/total*100).toFixed(1)+'%',p.x,p.y+7);}
+      else{const txt=(o.decimals!=null?(+v).toFixed(o.decimals):v)+(o.suffix||'');ctx.fillStyle='#374151';
+        if(chart.options.indexAxis==='y'){ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,el.x+6,el.y);}
+        else{ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(txt,el.x,el.y-4);}}
+      ctx.restore();});});}});
+const AXT=t=>t?{display:true,text:t,color:'#374151',font:{size:11,weight:'600'}}:{display:false};
+const MULTI=['rgba(124,58,237,0.75)','rgba(37,99,235,0.7)','rgba(13,148,136,0.7)','rgba(5,150,105,0.7)','rgba(217,119,6,0.7)','rgba(225,29,72,0.7)','rgba(219,39,119,0.7)','rgba(8,145,178,0.7)'];
+const multi=n=>Array.from({length:n},(_,i)=>MULTI[i%MULTI.length]);
 const PAL={violet:'rgba(124,58,237,0.75)',blue:'rgba(37,99,235,0.7)',teal:'rgba(13,148,136,0.7)',emerald:'rgba(5,150,105,0.7)',amber:'rgba(217,119,6,0.7)',rose:'rgba(225,29,72,0.7)',high:'rgba(220,38,38,0.7)'};
 
-function mkDonut(id,labels,data,colors){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+function mkDonut(id,labels,data,colors,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
   charts[id]=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
-    options:{responsive:true,cutout:'65%',plugins:{legend:{...LEGEND,position:'right'},tooltip:{...TOOLTIP}}}});}
+    options:{responsive:true,cutout:'65%',plugins:{legend:{...LEGEND,position:'right'},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}}}});}
 
-function mkHBar(id,labels,data,colors){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+function mkHBar(id,labels,data,colors,xT,yT,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
   charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},
-    options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false},tooltip:{...TOOLTIP}},
-      scales:{x:{ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}},
-              y:{ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}}}}});}
+    options:{responsive:true,indexAxis:'y',layout:{padding:{right:vl&&vl.show?40:0}},plugins:{legend:{display:false},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}},
+      scales:{x:{title:AXT(xT),ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}},
+              y:{title:AXT(yT),ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}}}}});}
 
-function mkBar(id,labels,data,colors){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+function mkBar(id,labels,data,colors,xT,yT,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
   charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},
-    options:{responsive:true,plugins:{legend:{display:false},tooltip:{...TOOLTIP}},
-      scales:{x:{ticks:{color:TICK,font:{size:10}},grid:{display:false},border:{display:false}},
-              y:{ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}}}}});}
+    options:{responsive:true,layout:{padding:{top:vl&&vl.show?20:0}},plugins:{legend:{display:false},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}},
+      scales:{x:{title:AXT(xT),ticks:{color:TICK,font:{size:10}},grid:{display:false},border:{display:false}},
+              y:{title:AXT(yT),ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}}}}});}
 
-function mkLine(id,labels,data,color){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
-  charts[id]=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:color,backgroundColor:color.replace('0.7)','0.1)'),
+function mkLine(id,labels,data,color,xT,yT,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:color,backgroundColor:color.replace(/[\d.]+\)$/,'0.15)'),
     borderWidth:2.5,pointBackgroundColor:color,pointRadius:5,tension:0.4,fill:true}]},
-    options:{responsive:true,plugins:{legend:{display:false},tooltip:{...TOOLTIP}},
-      scales:{y:{min:2.0,max:4.0,ticks:{color:TICK,font:{size:10},callback:v=>v.toFixed(2)},grid:{color:GRID},border:{display:false}},
-              x:{ticks:{color:TICK,font:{size:12,weight:'600'}},grid:{display:false},border:{display:false}}}}});}
+    options:{responsive:true,layout:{padding:{top:vl&&vl.show?20:0}},plugins:{legend:{display:false},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}},
+      scales:{y:{title:AXT(yT),min:2.0,max:4.0,ticks:{color:TICK,font:{size:10},callback:v=>v.toFixed(2)},grid:{color:GRID},border:{display:false}},
+              x:{title:AXT(xT),ticks:{color:TICK,font:{size:12,weight:'600'}},grid:{display:false},border:{display:false}}}}});}
 
 async function loadOverview(){
   const [split,levels,ethnic,gender]=await Promise.all([
     fetch('/api/risk-split').then(r=>r.json()),fetch('/api/risk-levels').then(r=>r.json()),
     fetch('/api/ethnicity-risk').then(r=>r.json()),fetch('/api/gender-risk').then(r=>r.json()),
   ]);
-  mkDonut('donutChart',['Safe','At-Risk'],[split.Safe,split['At-Risk']],[PAL.emerald,PAL.rose]);
-  mkBar('riskTierChart',['High Risk','Medium Risk','Low Risk'],[levels['High Risk'],levels['Medium Risk'],levels['Low Risk']],[PAL.rose,PAL.amber,PAL.emerald]);
-  mkHBar('ethnicChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),ethnic.map(d=>d.at_risk_pct>70?PAL.rose:d.at_risk_pct>50?PAL.amber:PAL.teal));
-  mkHBar('genderChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue]);
+  mkDonut('donutChart',['Safe','At-Risk'],[split.Safe,split['At-Risk']],[PAL.emerald,PAL.rose],{show:true});
+  mkBar('riskTierChart',['High Risk','Medium Risk','Low Risk'],[levels['High Risk'],levels['Medium Risk'],levels['Low Risk']],[PAL.rose,PAL.amber,PAL.emerald],'','',{show:true});
+  mkHBar('ethnicChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),multi(ethnic.length),'At-risk rate (%)','',{show:true,suffix:'%'});
+  mkHBar('genderChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue],'At-risk rate (%)','',{show:true,suffix:'%'});
   const highRiskBadge=document.getElementById('high-risk-badge');
   if(highRiskBadge)highRiskBadge.textContent=levels['High Risk'];
 }
 
 async function loadAcademic(){
-  const [trend,attRisk,method,parentEdu]=await Promise.all([
+  const [trend,attRisk,passRate,parentEdu]=await Promise.all([
     fetch('/api/cgpa-trend').then(r=>r.json()),fetch('/api/attendance-risk').then(r=>r.json()),
-    fetch('/api/study-method').then(r=>r.json()),fetch('/api/parental-education').then(r=>r.json()),
+    fetch('/api/subject-pass-rate').then(r=>r.json()),fetch('/api/parental-education').then(r=>r.json()),
   ]);
-  mkLine('cgpaTrendChart',['Sem 1','Sem 2','Sem 3'],[trend['Sem 1'],trend['Sem 2'],trend['Sem 3']],'rgba(124,58,237,0.9)');
-  mkBar('attRiskChart',attRisk.map(d=>d.range),attRisk.map(d=>d.at_risk_pct),attRisk.map(d=>d.at_risk_pct>70?PAL.rose:d.at_risk_pct>50?PAL.amber:PAL.emerald));
-  mkHBar('studyMethodChart',method.map(d=>d.method),method.map(d=>d.avg_cgpa),method.map(()=>PAL.teal));
-  mkHBar('parentalEduChart',parentEdu.map(d=>d.education),parentEdu.map(d=>d.avg_cgpa),parentEdu.map(()=>PAL.blue));
+  mkLine('cgpaTrendChart',['Sem 1','Sem 2','Sem 3'],[trend['Sem 1'],trend['Sem 2'],trend['Sem 3']],'rgba(124,58,237,0.9)','Semester','Average CGPA',{show:true,decimals:2});
+  mkBar('attRiskChart',attRisk.map(d=>d.range),attRisk.map(d=>d.at_risk_pct),multi(attRisk.length),'Attendance range (%)','At-risk rate (%)',{show:true,suffix:'%'});
+  (()=>{const id='subjectPassChart',ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+    const subjCols=[PAL.violet,PAL.blue,PAL.teal],sems=Object.keys(passRate.semesters);
+    charts[id]=new Chart(ctx,{type:'bar',data:{labels:sems,
+      datasets:passRate.subjects.map((subj,i)=>({label:subj,data:sems.map(sem=>passRate.semesters[sem][subj]),backgroundColor:subjCols[i%subjCols.length],borderRadius:4,borderSkipped:false}))},
+      options:{responsive:true,layout:{padding:{top:20}},plugins:{legend:LEGEND,valueLabels:{show:true,suffix:'%'},tooltip:{...TOOLTIP,callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}}},
+        scales:{x:{title:AXT('Semester'),ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}},
+                y:{title:AXT('Pass rate (%)'),min:0,max:100,ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}}}}});})();
+  mkHBar('parentalEduChart',parentEdu.map(d=>d.education),parentEdu.map(d=>d.avg_cgpa),multi(parentEdu.length),'Average CGPA','Parental education',{show:true,decimals:2});
 }
 
 async function loadDemographics(){
   const [ethnic,gender]=await Promise.all([fetch('/api/ethnicity-risk').then(r=>r.json()),fetch('/api/gender-risk').then(r=>r.json())]);
-  mkDonut('ethnicDistChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),[PAL.violet,PAL.teal,PAL.emerald,PAL.blue]);
-  mkDonut('genderDistChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue]);
+  mkDonut('ethnicDistChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.total),multi(ethnic.length),{show:true});
+  mkDonut('genderDistChart',gender.map(d=>d.gender),gender.map(d=>d.total),[PAL.violet,PAL.blue],{show:true});
 }
 
 let curPage=1,curRisk='all',srchTimer;
@@ -775,15 +799,6 @@ function showSection(name,btn){
   if(name==='academic')loadAcademic();if(name==='demographics')loadDemographics();
   if(name==='students')loadStudents();if(name==='live')loadLive();if(name==='classes')loadSections();
   if(name==='interventions')loadInterventions();if(name==='lecturers')loadLecturers();
-}
-
-async function refreshSection(btn){
-  const icon=document.getElementById('refresh-icon');icon.classList.add('spinning');btn.disabled=true;
-  try{const active=document.querySelector('.section.active').id.replace('sec-','');
-    if(active==='overview')await loadOverview();if(active==='academic')await loadAcademic();
-    if(active==='demographics')await loadDemographics();if(active==='students')await loadStudents();if(active==='live')await loadLive();if(active==='classes')await loadSections();
-    if(active==='interventions')await loadInterventions();if(active==='lecturers')await loadLecturers();
-  }finally{icon.classList.remove('spinning');btn.disabled=false;}
 }
 
 setInterval(()=>{if(document.getElementById('sec-live').classList.contains('active'))loadLive();},30000);
