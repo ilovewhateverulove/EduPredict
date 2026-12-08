@@ -1,24 +1,3 @@
-"""
-EduPredict — sync_student_records.py
-════════════════════════════════════════════════════════════════════
-Refreshes students already in the database after the dataset is
-re-graded or the models are retrained:
-
-  - students in outputs/predictions.csv get its grades, pass/fail,
-    CGPA and failed counts; their risk prediction comes from the
-    sliding-window model (outputs/predictions_sliding.csv) when present
-  - students added by hand (not in the CSV) are re-graded from their
-    own stored marks with the current rule; their risk is left as is
-
-Sections, names, emails, interventions and lecturers are not touched,
-and no risk-change emails are sent (this is a bulk re-grade, not a
-real change in a student's situation).
-
-Usage:
-  python sync_student_records.py --dry-run
-  python sync_student_records.py
-════════════════════════════════════════════════════════════════════
-"""
 
 import argparse
 import os
