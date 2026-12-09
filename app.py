@@ -58,6 +58,11 @@ else:
 
 app = Flask(__name__)
 
+
+@app.context_processor
+def inject_current_year():
+    return {"current_year": date.today().year}
+
 #  Config
 app.secret_key = os.environ.get("SECRET_KEY", "edupredict-2025-s3cr3t-k3y-do-not-share")
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
