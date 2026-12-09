@@ -92,7 +92,8 @@ SECTION_MODEL_DIR = os.path.join(BASE_DIR, "model", "sections")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(SECTION_MODEL_DIR, exist_ok=True)
 
-# Full model (all 3 semesters) — used by student dashboard batch predictions
+# Full model (all 3 semesters). Dashboard risk now comes from the sliding-window
+# model's Sem 4 forecast (outputs/predictions_sliding.csv), see load_sliding_risk()
 model        = joblib.load(os.path.join(BASE_DIR, "model", "model.pkl"))
 FEATURES     = joblib.load(os.path.join(BASE_DIR, "model", "features.pkl"))
 
@@ -448,6 +449,22 @@ def _seed_val(row, col, default=0):
     return row[col]
 
 
+SLIDING_PRED_CSV = os.path.join(BASE_DIR, "outputs", "predictions_sliding.csv")
+
+
+def load_sliding_risk() -> dict:
+    """StudentID -> Sem 4 forecast (probability, label, level) from the sliding-window model."""
+    if not os.path.isfile(SLIDING_PRED_CSV):
+        print(f"  Sliding-window predictions not found ({SLIDING_PRED_CSV}); "
+              "using predictions.csv risk instead.")
+        return {}
+    df = pd.read_csv(SLIDING_PRED_CSV)
+    return {str(r["StudentID"]).strip(): {"risk_probability": float(r["Sem4_risk_probability"]),
+                                          "prediction_label": r["Sem4_prediction"],
+                                          "risk_level": r["Sem4_risk_level"]}
+            for _, r in df.iterrows()}
+
+
 def seed_demo_students_from_predictions():
     if Student.query.count() > 0:
         return
@@ -459,6 +476,7 @@ def seed_demo_students_from_predictions():
     default_section = ClassSection.query.filter_by(section_name="Default Section").first()
     df = pd.read_csv(csv_path)
     df["StudentID"] = df["StudentID"].astype(str).str.strip()
+    sliding = load_sliding_risk()
     imported = 0
 
     for _, row in df.iterrows():
@@ -502,9 +520,11 @@ def seed_demo_students_from_predictions():
             sem3_barred=int(_seed_val(row, "Sem3_BarredCount", 0)),
             total_barred=int(_seed_val(row, "TotalBarredCount", 0)),
             total_failed=int(_seed_val(row, "TotalSubjectsFailed", 0)),
-            risk_probability=float(_seed_val(row, "risk_probability", 0)),
-            prediction_label=_seed_val(row, "prediction_label", "Safe"),
-            risk_level=_seed_val(row, "risk_level", "Low Risk"),
+            **sliding.get(sid, {
+                "risk_probability": float(_seed_val(row, "risk_probability", 0)),
+                "prediction_label": _seed_val(row, "prediction_label", "Safe"),
+                "risk_level": _seed_val(row, "risk_level", "Low Risk"),
+            }),
         ))
 
         for sem_n, sem_name in ((1, "Sem1"), (2, "Sem2"), (3, "Sem3")):
@@ -862,6 +882,7 @@ def build_student_dict(student: Student, pred: Prediction) -> dict:
         "risk_prob":       round(float(pred.risk_probability) * 100, 1),
         "risk_level":      pred.risk_level,
         "assessment":      sem_data,
+        "risk_factors":    build_risk_factors(sem_data, pred),
         "cgpa_trend": [
             {"sem": "Sem 1", "cgpa": round(float(pred.sem1_cgpa or 0), 2)},
             {"sem": "Sem 2", "cgpa": round(float(pred.sem2_cgpa or 0), 2)},
@@ -869,6 +890,43 @@ def build_student_dict(student: Student, pred: Prediction) -> dict:
         ],
     }
 
+
+
+def build_risk_factors(sem_data: dict, pred) -> list[dict]:
+    """Risk factors for the dashboard summary.
+
+    "high" items use the latest semester only, with the same rules as the
+    sliding-window model's label, so they agree with the next-semester forecast.
+    "history" items flag earlier semesters, which the forecast weighs less.
+    """
+    latest = sem_data["Sem3"]
+    cgpa = round(float(pred.sem3_cgpa or 0), 2)
+    factors = []
+    if cgpa < 2.5:
+        factors.append(("high", f"Sem 3 CGPA below 2.5 threshold ({cgpa:.2f})"))
+    if latest["attendance_pct"] < 64.3:
+        factors.append(("high", f"Low Sem 3 attendance ({latest['attendance_pct']}%) — below IIUM 64.3% threshold"))
+    if latest["barred_count"] > 0:
+        n = latest["barred_count"]
+        factors.append(("high", f"Barred from Sem 3 finals in {n} subject{'s' if n > 1 else ''} (> 5 absences)"))
+    if latest["subjects_failed"] >= 2:
+        factors.append(("high", f"Failed {latest['subjects_failed']} subjects in Sem 3"))
+    if latest["total_carry"] < 72:
+        factors.append(("high", f"Sem 3 carry marks below 72/180 ({latest['total_carry']})"))
+    if float(pred.att_trend or 0) < -10:
+        factors.append(("high", f"Attendance declining ({round(float(pred.att_trend), 1)}% drop Sem 1→3)"))
+
+    # Earlier semesters: shown for context, not as current risk
+    low_cgpa = [f"Sem {n}" for n in (1, 2) if float(getattr(pred, f"sem{n}_cgpa") or 0) < 2.5]
+    if low_cgpa:
+        factors.append(("history", f"Earlier CGPA below 2.5 in {' and '.join(low_cgpa)}"))
+    earlier_failed = sum(sem_data[f"Sem{n}"]["subjects_failed"] for n in (1, 2))
+    if earlier_failed:
+        factors.append(("history", f"{earlier_failed} subject{'s' if earlier_failed > 1 else ''} failed in Sem 1–2"))
+    earlier_barred = sum(sem_data[f"Sem{n}"]["barred_count"] for n in (1, 2))
+    if earlier_barred:
+        factors.append(("history", f"Barred in {earlier_barred} subject{'s' if earlier_barred > 1 else ''} in Sem 1–2"))
+    return [{"level": level, "text": text} for level, text in factors]
 
 
 #  AUTH DECORATOR
@@ -2214,6 +2272,7 @@ def api_ethnicity_risk():
             .filter(lecturer_section_filter())
             .group_by(Student.ethnicity).all())
     result = [{"ethnicity": r.ethnicity,
+               "total": r.total,
                "at_risk_pct": round(r.at_risk / r.total * 100, 1) if r.total else 0}
               for r in rows]
     return jsonify(sorted(result, key=lambda x: x["at_risk_pct"], reverse=True))
@@ -2232,6 +2291,7 @@ def api_gender_risk():
             .filter(lecturer_section_filter())
             .group_by(Student.gender).all())
     return jsonify([{"gender": r.gender,
+                     "total": r.total,
                      "at_risk_pct": round(r.at_risk / r.total * 100, 1) if r.total else 0}
                     for r in rows])
 
@@ -2264,6 +2324,26 @@ def api_study_method():
         [{"method": r.study_method, "avg_cgpa": round(float(r.avg_cgpa or 0), 3)}
          for r in rows],
         key=lambda x: x["avg_cgpa"], reverse=True))
+
+
+@app.route("/api/subject-pass-rate")
+@login_required
+def api_subject_pass_rate():
+    rows = (db.session.query(
+                Assessment.semester,
+                Assessment.subject,
+                db.func.count(Assessment.id).label("total"),
+                db.func.sum(db.case((Assessment.pass_fail == "Pass", 1), else_=0)).label("passed"))
+            .join(Student, Student.student_id == Assessment.student_id)
+            .filter(lecturer_section_filter())
+            .filter(Assessment.pass_fail.in_(["Pass", "Fail"]))
+            .group_by(Assessment.semester, Assessment.subject).all())
+    out = {f"Sem {n}": {subj: 0 for subj in SUBJECTS} for n in (1, 2, 3)}
+    for r in rows:
+        key = f"Sem {r.semester}"
+        if key in out:
+            out[key][r.subject] = round((r.passed or 0) / r.total * 100, 1) if r.total else 0
+    return jsonify({"subjects": SUBJECTS, "semesters": out})
 
 
 @app.route("/api/attendance-risk")

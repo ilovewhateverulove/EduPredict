@@ -27,7 +27,7 @@ html,body{min-height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:
 
 .bloom{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
 .b1{width:600px;height:600px;background:rgba(124,58,237,0.07);top:-180px;right:-100px}
-.b2{width:500px;height:500px;background:rgba(217,119,6,0.06);bottom:-100px;left:-100px}
+.b2{width:500px;height:500px;background:rgba(37,99,235,0.05);bottom:-100px;left:-100px}
 
 .page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding-top:4px}
 
@@ -42,21 +42,13 @@ nav{height:60px;padding:0 40px;display:flex;align-items:center;justify-content:s
 
 /* LEFT SIDE */
 .login-left{animation:fadeUp .5s ease both}
-.role-tag{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:20px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;background:var(--amber-lt);border:1px solid var(--amber-md);color:var(--amber);margin-bottom:24px;font-weight:500}
-.role-dot{width:5px;height:5px;border-radius:50%;background:var(--amber);animation:blink 1.4s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 .login-left h1{font-family:'Lora',serif;font-size:clamp(30px,4vw,50px);font-weight:600;line-height:1.08;letter-spacing:-0.5px;margin-bottom:16px}
-.login-left h1 em{font-style:italic;color:var(--amber)}
+.login-left h1 em{font-style:italic;color:var(--blue)}
 .login-left p{font-size:15px;color:var(--muted);line-height:1.75;margin-bottom:36px}
-.access-features{display:flex;flex-direction:column;gap:12px}
-.af{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--white);border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,0.04)}
-.af-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
-.afi-v{background:var(--violet-lt);color:var(--violet)} .afi-a{background:var(--amber-lt);color:var(--amber)} .afi-e{background:var(--emerald-lt);color:var(--emerald)}
-.af-text{font-size:13px;font-weight:600;color:var(--ink2)}
 
 /* CARD */
 .card{background:var(--white);border:1.5px solid var(--border);border-radius:22px;padding:36px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden;animation:fadeUp .5s ease .08s both}
-.card-stripe{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--amber),var(--orange, #EA580C),var(--violet))}
+.card-stripe{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal))}
 .card-title{font-family:'Lora',serif;font-size:24px;font-weight:600;margin-bottom:5px;margin-top:4px}
 .card-sub{font-size:13px;color:var(--muted);margin-bottom:26px}
 
@@ -65,7 +57,7 @@ nav{height:60px;padding:0 40px;display:flex;align-items:center;justify-content:s
 .inp-wrap{position:relative}
 .inp-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none}
 input[type="text"],input[type="password"]{width:100%;padding:12px 14px 12px 42px;background:var(--snow);border:1.5px solid var(--border);border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:500;color:var(--ink);outline:none;transition:all .2s}
-input[type="text"]:focus,input[type="password"]:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(217,119,6,0.1);background:var(--white)}
+input[type="text"]:focus,input[type="password"]:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,58,237,0.09);background:var(--white)}
 input[type="text"]::placeholder,input[type="password"]::placeholder{color:var(--dim);font-weight:400}
 .toggle-pw{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--dim);cursor:pointer;font-size:14px;padding:3px;transition:color .15s;line-height:1}
 .toggle-pw:hover{color:var(--ink)}
@@ -73,12 +65,8 @@ input[type="text"]::placeholder,input[type="password"]::placeholder{color:var(--
 .error-box{display:flex;align-items:center;gap:8px;background:var(--rose-lt);border:1px solid rgba(225,29,72,0.2);border-radius:9px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--rose);font-weight:500;animation:shake .3s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
 
-.btn-login{width:100%;padding:13px;background:linear-gradient(135deg,var(--amber),#EA580C);border:none;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:#fff;cursor:pointer;margin-top:6px;transition:all .2s;box-shadow:0 6px 20px rgba(217,119,6,0.28);display:flex;align-items:center;justify-content:center;gap:8px}
-.btn-login:hover{box-shadow:0 10px 28px rgba(217,119,6,0.42);transform:translateY(-1px)}
-
-.hint{margin-top:18px;padding:12px 14px;background:var(--paper);border:1px solid var(--border);border-radius:9px;font-size:12px;color:var(--muted);line-height:1.75}
-.hint strong{color:var(--ink2);font-weight:600}
-.hint code{font-family:'DM Mono',monospace;font-size:11px;color:var(--violet);background:var(--violet-lt);padding:1px 6px;border-radius:4px}
+.btn-login{width:100%;padding:13px;background:linear-gradient(135deg,var(--violet),var(--blue));border:none;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:#fff;cursor:pointer;margin-top:6px;transition:all .2s;box-shadow:0 6px 20px rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-login:hover{box-shadow:0 10px 32px rgba(124,58,237,0.42);transform:translateY(-1px)}
 
 footer{text-align:center;padding:20px;font-size:11px;color:var(--dim);border-top:1px solid var(--border);background:var(--white)}
 
@@ -87,9 +75,12 @@ footer{text-align:center;padding:20px;font-size:11px;color:var(--dim);border-top
 @media(max-width:780px){
   .login-wrap{grid-template-columns:1fr;gap:32px;max-width:440px}
   .login-left{text-align:center}
-  .access-features{display:none}
   nav,.center{padding-left:20px;padding-right:20px}
 }
+
+/* Header colour, matching the student login page */
+nav{background:#381ba0;border-bottom:1px solid #0B1E3D;backdrop-filter:none}
+nav .logo{color:#FFFFFF}
 </style>
 </head>
 <body>
@@ -105,14 +96,8 @@ footer{text-align:center;padding:20px;font-size:11px;color:var(--dim);border-top
   <div class="center">
     <div class="login-wrap">
       <div class="login-left">
-        <div class="role-tag"><span class="role-dot"></span>Restricted Access</div>
         <h1>{% if login_role == 'lecturer' %}Lecturer<br><em>Portal</em>{% else %}Admin<br><em>Portal</em>{% endif %}</h1>
         <p>{% if login_role == 'lecturer' %}Access your class sections, scoped student records, live prediction feed, and at-risk intervention tools.{% else %}Access the global analytics dashboard, all student records, and system-wide performance tools.{% endif %}</p>
-        <div class="access-features">
-          <div class="af"><div class="af-icon afi-v">◈</div><span class="af-text">Cohort risk distribution &amp; trends</span></div>
-          <div class="af"><div class="af-icon afi-a">⬡</div><span class="af-text">Live prediction submission feed</span></div>
-          <div class="af"><div class="af-icon afi-e">▲</div><span class="af-text">At-risk student intervention tools</span></div>
-        </div>
       </div>
 
       <div class="card">
@@ -140,14 +125,6 @@ footer{text-align:center;padding:20px;font-size:11px;color:var(--dim);border-top
           </div>
           <button type="submit" class="btn-login">Sign In →</button>
         </form>
-
-        <div class="hint">
-          {% if login_role == 'lecturer' %}
-          Lecturer accounts are validated against the lecturer table.
-          {% else %}
-          Need lecturer access? <a href="/lecturer/login">Go to lecturer login</a>.
-          {% endif %}
-        </div>
       </div>
     </div>
   </div>

@@ -6,6 +6,7 @@ uploads/
 outputs/*
 !outputs/predictions.csv
 !outputs/predictions_sem3.csv
+!outputs/predictions_sliding.csv
 
 # local copies made before data/model changes
 backups/

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EduPredict — Lecturer Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Lora:ital,wght@0,600;1,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --white:#FFFFFF;--snow:#F7F8FC;--paper:#EEF0F7;
-  --ink:#111827;--ink2:#374151;--muted:#6B7280;--dim:#9CA3AF;
+  --ink:#111827;--ink2:#374151;--muted:#6B7280;--muted-on-page:#4B5563;--dim:#9CA3AF;
   --border:#E5E7EB;--border2:#D1D5DB;
   --violet:#7C3AED;--violet-lt:#EDE9FE;--violet-md:#C4B5FD;
   --blue:#2563EB;--blue-lt:#DBEAFE;--blue-md:#93C5FD;
@@ -24,43 +24,54 @@
   --med:#D97706;--med-lt:#FFFBEB;--med-border:#FDE68A;
   --low:#059669;--low-lt:#F0FDF4;--low-border:#BBF7D0;
   --info:#2563EB;--info-lt:#EFF6FF;--info-border:#BFDBFE;
+  /* Type roles: sizes in rem so browser zoom and user font settings scale them */
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:'Lora',Georgia,'Times New Roman',serif;
+  --mono:'DM Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --fs-display:1.75rem;  /* 28 KPI figures */
+  --fs-title:1.5rem;     /* 24 page titles */
+  --fs-heading:1.125rem; /* 18 modal titles, live figures */
+  --fs-subhead:.9375rem; /* 15 card titles */
+  --fs-body:.875rem;     /* 14 table cells, nav, inputs, messages */
+  --fs-small:.8125rem;   /* 13 buttons, card subtitles, hints */
+  --fs-meta:.75rem;      /* 12 timestamps, counts, badges */
+  --fs-label:.6875rem;   /* 11 mono caps labels: floor */
+  --track-label:.08em;
   --shadow-sm:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
   --shadow:0 4px 16px rgba(0,0,0,0.08),0 2px 6px rgba(0,0,0,0.04);
 }
 
-html{font-family:'Plus Jakarta Sans',sans-serif;background:var(--snow);color:var(--ink);font-size:14px}
-body{min-height:100vh;display:flex;flex-direction:column}
+html{font-family:var(--sans);background:#e5e7e9;color:var(--ink);-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;display:flex;flex-direction:column;font-size:var(--fs-body);line-height:1.5}
+button,input,select,textarea{font:inherit;line-height:1.3}
+::selection{background:var(--violet-md);color:var(--ink)}
+td,.kpi-val,.prob-txt,.pg-info,.count-lbl,.live-prob,.live-cgpa,.live-time,.sb-badge,.section-meta,.iv-meta{font-variant-numeric:tabular-nums}
 
 .top-stripe{height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal),var(--emerald),var(--amber),var(--rose))}
 
 /* TOPBAR */
 .topbar{height:56px;background:var(--white);border-bottom:1px solid var(--border);padding:0 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:4px;z-index:200;box-shadow:var(--shadow-sm)}
 .tb-brand{display:flex;align-items:center;gap:12px}
-.logo{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:17px;color:var(--ink);display:flex;align-items:center;gap:8px;text-decoration:none}
+.logo{font-weight:800;font-size:1.0625rem;letter-spacing:-.01em;color:var(--ink);display:flex;align-items:center;gap:8px;text-decoration:none}
 .logo-mark{width:24px;height:24px;background:linear-gradient(135deg,var(--violet),var(--blue));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
 .tb-sep{width:1px;height:18px;background:var(--border)}
-.tb-tag{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase}
-.live-pill{display:flex;align-items:center;gap:6px;padding:4px 12px;background:var(--low-lt);border:1px solid var(--low-border);border-radius:999px;font-size:11px;font-weight:600;color:var(--emerald)}
-.live-dot{width:5px;height:5px;background:var(--emerald);border-radius:50%;animation:blink 1.4s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.tb-tag{font-family:var(--mono);font-size:var(--fs-label);letter-spacing:var(--track-label);color:var(--dim);text-transform:uppercase}
 .tb-right{display:flex;align-items:center;gap:7px}
-.btn-sm{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;text-decoration:none;display:flex;align-items:center;gap:5px;transition:all .15s}
+.btn-sm{padding:6px 13px;border-radius:7px;font-size:var(--fs-small);font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:5px;transition:all .15s}
 .btn-sm:hover{border-color:var(--border2);color:var(--ink);background:var(--snow)}
-.btn-refresh{background:var(--violet-lt);border-color:rgba(124,58,237,0.2);color:var(--violet)}
-.btn-refresh:hover{background:var(--violet-md);border-color:rgba(124,58,237,0.4);color:var(--violet)}
 .btn-logout{border-color:rgba(220,38,38,0.2);color:var(--high)}
 .btn-logout:hover{background:var(--high-lt);border-color:rgba(220,38,38,0.35)}
-.section-select{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--white);font-size:12px;font-weight:700;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif}
+.section-select{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--white);font-size:var(--fs-small);font-weight:600;color:var(--ink)}
 .upload-panel{display:grid;grid-template-columns:1.2fr .7fr .7fr auto;gap:10px;align-items:end;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
-.upload-panel label{display:block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
-.upload-panel input,.upload-panel select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--snow);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px}
+.upload-panel label{display:block;font-size:var(--fs-meta);font-weight:600;color:var(--ink2);margin-bottom:5px}
+.upload-panel input,.upload-panel select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--snow);font-size:var(--fs-body)}
 .section-grid{margin-bottom:14px}
 .section-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow-sm)}
 .section-card.active{border-color:rgba(124,58,237,.45);box-shadow:0 0 0 3px rgba(124,58,237,.08)}
-.section-name{font-weight:800;font-size:15px;color:var(--ink);margin-bottom:12px}
-.section-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.section-name{font-weight:700;font-size:var(--fs-subhead);text-wrap:balance;color:var(--ink);margin-bottom:12px}
+.section-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
 .section-meta span{padding:4px 7px;border-radius:999px;background:var(--snow);border:1px solid var(--border)}
-.notice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:12px}
+.notice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:var(--fs-small)}
 .notice-row:last-child{border-bottom:none}
 
 /* LAYOUT */
@@ -68,18 +79,15 @@ body{min-height:100vh;display:flex;flex-direction:column}
 
 /* SIDEBAR */
 .sidebar{width:210px;background:var(--white);border-right:1px solid var(--border);padding:16px 10px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto}
-.sb-section{font-family:'DM Mono',monospace;font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--dim);padding:0 8px;margin:12px 0 5px}
+.sb-section{font-family:var(--mono);font-size:var(--fs-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color:var(--dim);padding:0 8px;margin:12px 0 5px}
 .sb-section:first-child{margin-top:2px}
-.sb-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:transparent;width:100%;text-align:left;font-family:'Plus Jakarta Sans',sans-serif;transition:all .12s}
+.sb-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:var(--fs-body);font-weight:600;color:var(--muted);cursor:pointer;border:none;background:transparent;width:100%;text-align:left;transition:all .12s}
 .sb-link:hover{background:var(--snow);color:var(--ink)}
 .sb-link.active{background:var(--violet-lt);color:var(--violet);border:1px solid rgba(124,58,237,0.15)}
 .sb-icon{font-size:14px;width:16px;text-align:center;flex-shrink:0}
-.sb-badge{margin-left:auto;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:var(--high-lt);color:var(--high);border:1px solid var(--high-border);font-family:'DM Mono',monospace}
-.sb-new{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--emerald);text-decoration:none;border:1px solid rgba(5,150,105,0.2);background:var(--emerald-lt);margin-top:4px;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s}
+.sb-badge{margin-left:auto;padding:1px 7px;border-radius:999px;font-size:var(--fs-meta);font-weight:500;background:var(--high-lt);color:var(--high);border:1px solid var(--high-border);font-family:var(--mono)}
+.sb-new{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:var(--fs-body);font-weight:600;color:var(--emerald);text-decoration:none;border:1px solid rgba(5,150,105,0.2);background:var(--emerald-lt);margin-top:4px;transition:all .15s}
 .sb-new:hover{background:#A7F3D0;border-color:rgba(5,150,105,0.4)}
-.sb-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
-.sb-footer-text{font-family:'DM Mono',monospace;font-size:9px;color:var(--dim);padding:0 8px;line-height:1.7}
-.sb-footer-text span{color:var(--muted)}
 
 /* MAIN */
 .main{flex:1;padding:20px 22px 48px;overflow-x:hidden}
@@ -89,8 +97,8 @@ body{min-height:100vh;display:flex;flex-direction:column}
 
 /* PAGE HEADER */
 .page-hd{margin-bottom:18px}
-.page-title{font-family:'Lora',serif;font-size:22px;font-weight:600;margin-bottom:3px;color:var(--ink)}
-.page-sub{font-size:12px;color:var(--muted)}
+.page-title{font-family:var(--serif);font-size:var(--fs-title);font-weight:600;line-height:1.2;letter-spacing:-.01em;margin-bottom:4px;color:var(--ink);text-wrap:balance}
+.page-sub{font-size:var(--fs-body);color:var(--muted-on-page);max-width:70ch;text-wrap:pretty}
 
 /* KPI CARDS */
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:16px}
@@ -98,14 +106,14 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
 .kv-v::after{background:var(--violet)} .kv-b::after{background:var(--blue)} .kv-t::after{background:var(--teal)}
 .kv-e::after{background:var(--emerald)} .kv-a::after{background:var(--amber)} .kv-r::after{background:var(--rose)}
-.kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.kpi-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.kpi-label{font-family:var(--mono);font-size:var(--fs-label);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--muted);line-height:1.3}
 .kpi-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px}
 .ki-v{background:var(--violet-lt)} .ki-b{background:var(--blue-lt)} .ki-t{background:var(--teal-lt)}
 .ki-e{background:var(--emerald-lt)} .ki-a{background:var(--amber-lt)} .ki-r{background:var(--rose-lt)}
-.kpi-val{font-size:26px;font-weight:800;color:var(--ink)}
+.kpi-val{font-size:var(--fs-display);font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--ink)}
 .kpi-val.kd{color:var(--high)} .kpi-val.ke{color:var(--emerald)} .kpi-val.km{color:var(--amber)} .kpi-val.kc{color:var(--blue)}
-.kpi-sub{font-size:10px;color:var(--dim);margin-top:4px}
+.kpi-sub{font-size:var(--fs-meta);color:var(--muted);margin-top:6px}
 
 /* CHART GRIDS */
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
@@ -119,33 +127,33 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .cc-r::after{background:linear-gradient(180deg,var(--rose),var(--high))}
 .cc-b::after{background:linear-gradient(180deg,var(--blue),var(--teal))}
 .card-hd{margin-bottom:14px;padding-left:8px}
-.card-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:2px}
-.card-sub{font-size:11px;color:var(--dim)}
+.card-title{font-size:var(--fs-subhead);font-weight:700;line-height:1.3;color:var(--ink);margin-bottom:2px;text-wrap:balance}
+.card-sub{font-size:var(--fs-small);color:var(--muted);text-wrap:pretty}
 
 /* STUDENT TABLE */
 .tbl-head-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .search-wrap{position:relative;flex:1;min-width:180px;max-width:260px}
-.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--dim);pointer-events:none}
-.search-input{width:100%;padding:8px 12px 8px 32px;background:var(--white);border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;outline:none;transition:border-color .2s}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:var(--fs-meta);color:var(--dim);pointer-events:none}
+.search-input{width:100%;padding:8px 12px 8px 32px;background:var(--white);border:1.5px solid var(--border);border-radius:8px;font-size:var(--fs-body);color:var(--ink);outline:none;transition:border-color .2s}
 .search-input:focus{border-color:var(--violet)}
-.search-input::placeholder{color:var(--dim)}
-.flt-btn{padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .12s}
+.search-input::placeholder{color:var(--muted)}
+.flt-btn{padding:6px 12px;border-radius:7px;font-size:var(--fs-small);font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;transition:all .12s}
 .flt-btn:hover{border-color:var(--border2);color:var(--ink)}
 .flt-btn.active{background:var(--violet-lt);border-color:rgba(124,58,237,0.25);color:var(--violet)}
 .flt-btn.fh.active{background:var(--high-lt);border-color:var(--high-border);color:var(--high)}
 .flt-btn.fm.active{background:var(--med-lt);border-color:var(--med-border);color:var(--med)}
 .flt-btn.fl.active{background:var(--low-lt);border-color:var(--low-border);color:var(--low)}
-.count-lbl{margin-left:auto;font-size:11px;color:var(--dim);font-family:'DM Mono',monospace}
+.count-lbl{margin-left:auto;font-size:var(--fs-meta);color:var(--muted-on-page);font-family:var(--mono)}
 
 .tbl-wrap{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow-sm)}
 table{width:100%;border-collapse:collapse}
 thead{background:var(--snow)}
-th{padding:10px 12px;text-align:left;font-family:'DM Mono',monospace;font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--border);white-space:nowrap}
-td{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border);color:var(--ink2)}
+th{padding:10px 12px;text-align:left;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;font-size:var(--fs-body);line-height:1.4;border-bottom:1px solid var(--border);color:var(--ink2)}
 tr:last-child td{border:none}
 tr:hover td{background:rgba(124,58,237,0.02)}
-.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid;font-family:'DM Mono',monospace}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:var(--fs-meta);font-weight:500;border:1px solid;font-family:var(--mono);white-space:nowrap}
 .bh{background:var(--high-lt);color:var(--high);border-color:var(--high-border)}
 .bm{background:var(--med-lt);color:var(--med);border-color:var(--med-border)}
 .bl{background:var(--low-lt);color:var(--low);border-color:var(--low-border)}
@@ -154,19 +162,19 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .prob-cell{display:flex;align-items:center;gap:7px}
 .prob-bar{flex:0 0 56px;height:5px;background:var(--paper);border-radius:3px;overflow:hidden}
 .prob-fill{height:100%;border-radius:3px}
-.prob-txt{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
-.id-link{font-family:'DM Mono',monospace;font-weight:500;font-size:12px;color:var(--violet);text-decoration:none;padding:2px 8px;background:var(--violet-lt);border:1px solid rgba(124,58,237,0.2);border-radius:5px;transition:all .12s}
+.prob-txt{font-family:var(--mono);font-size:var(--fs-meta);color:var(--ink2)}
+.id-link{font-family:var(--mono);font-weight:500;font-size:var(--fs-meta);color:var(--violet);text-decoration:none;padding:2px 8px;background:var(--violet-lt);border:1px solid rgba(124,58,237,0.2);border-radius:5px;transition:all .12s}
 .id-link:hover{background:var(--violet-md)}
-.tbl-empty{text-align:center;padding:32px;font-size:13px;color:var(--dim)}
+.tbl-empty{text-align:center;padding:32px;font-size:var(--fs-body);color:var(--muted)}
 .pagination{display:flex;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--border);justify-content:flex-end;background:var(--snow)}
-.pg-btn{padding:5px 12px;border-radius:6px;font-size:12px;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;transition:all .12s}
+.pg-btn{white-space:nowrap;padding:5px 12px;border-radius:6px;font-size:var(--fs-small);border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;font-weight:600;transition:all .12s}
 .pg-btn:hover:not(:disabled){border-color:var(--border2);color:var(--ink)}
 .pg-btn:disabled{opacity:.35;cursor:default}
-.pg-info{font-size:11px;color:var(--dim);font-family:'DM Mono',monospace}
+.pg-info{font-size:var(--fs-meta);color:var(--muted);font-family:var(--mono)}
 
 /* ACTION BUTTONS */
 .act-btns{display:flex;gap:8px;flex-wrap:wrap}
-.btn-action{padding:7px 15px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;gap:6px;transition:all .15s}
+.btn-action{padding:7px 15px;border-radius:8px;font-size:var(--fs-small);font-weight:600;border:1px solid;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:6px;transition:all .15s}
 .btn-prim{background:var(--violet);border-color:var(--violet);color:#fff;box-shadow:0 3px 10px rgba(124,58,237,0.2)}
 .btn-prim:hover{background:#6D28D9;box-shadow:0 5px 16px rgba(124,58,237,0.32)}
 .btn-ghost{background:var(--white);border-color:var(--border);color:var(--muted)}
@@ -176,20 +184,14 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .live-list{display:flex;flex-direction:column}
 .live-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
 .live-row:last-child{border:none}
-.live-pred{font-size:13px;font-weight:600;color:var(--ink)}
-.live-time{font-size:11px;color:var(--dim);font-family:'DM Mono',monospace}
-.live-cgpa{font-size:12px;color:var(--muted)}
-.live-prob{font-family:'DM Mono',monospace;font-size:15px;font-weight:700}
+.live-pred{font-size:var(--fs-body);font-weight:600;color:var(--ink)}
+.live-time{font-size:var(--fs-meta);color:var(--muted);font-family:var(--mono);margin-top:2px}
+.live-cgpa{font-size:var(--fs-small);color:var(--muted)}
+.live-prob{font-family:var(--mono);font-size:var(--fs-heading);font-weight:500;min-width:4.5ch;text-align:right}
 
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.spinning{animation:spin .7s linear infinite;display:inline-block}
 
-@media(max-width:900px){
-  .sidebar{display:none}
-  .grid-2{grid-template-columns:1fr}
-  .main{padding:14px}
-}
 
 /* MODALS*/
 .modal-backdrop{display:none;position:fixed;inset:0;z-index:1000;background:rgba(17,24,39,0.45);backdrop-filter:blur(4px);align-items:center;justify-content:center}
@@ -197,66 +199,141 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .modal-box{background:var(--white);border:1px solid var(--border);border-radius:18px;width:100%;max-width:1000px;margin:20px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.18);position:relative}
 .modal-stripe{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal));border-radius:18px 18px 0 0}
 .modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding-top:22px}
-.modal-title{font-family:'Lora',serif;font-size:18px;font-weight:600;color:var(--ink)}
-.modal-sub{font-size:12px;color:var(--muted);margin-top:2px}
-.modal-close{background:none;border:none;font-size:20px;color:var(--dim);cursor:pointer;padding:4px 8px;border-radius:6px;transition:all .15s;line-height:1}
+.modal-title{font-family:var(--serif);font-size:var(--fs-heading);font-weight:600;line-height:1.25;color:var(--ink);text-wrap:balance}
+.modal-sub{font-size:var(--fs-small);color:var(--muted);margin-top:3px;text-wrap:pretty}
+.modal-close{background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:6px;transition:all .15s;line-height:1}
 .modal-close:hover{background:var(--snow);color:var(--ink)}
 .modal-body{padding:20px 22px}
 .modal-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;background:var(--snow);border-radius:0 0 18px 18px}
 
-.m-sect{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--violet);margin:18px 0 10px;display:flex;align-items:center;gap:10px;font-weight:500}
+.m-sect{font-family:var(--mono);font-size:var(--fs-label);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--violet);margin:18px 0 10px;display:flex;align-items:center;gap:10px;font-weight:500}
 .m-sect:first-child{margin-top:4px}
 .m-sect::after{content:'';flex:1;height:1px;background:rgba(124,58,237,0.12)}
 
-.m-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.m-field label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
-.m-field input,.m-field select{width:100%;padding:8px 10px;background:var(--snow);border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--ink);outline:none;font-family:'Plus Jakarta Sans',sans-serif;transition:border-color .15s;font-weight:500}
+.m-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
+.m-field label{font-size:var(--fs-meta);font-weight:600;color:var(--ink2);display:block;margin-bottom:5px;line-height:1.3}
+.lbl-aside{font-weight:400;color:var(--muted)}
+.req{color:var(--high)}
+.m-field input,.m-field select{width:100%;padding:8px 10px;background:var(--snow);border:1px solid var(--border);border-radius:7px;font-size:var(--fs-body);color:var(--ink);outline:none;transition:border-color .15s;font-weight:500}
 .m-field input:focus,.m-field select:focus{border-color:var(--violet);box-shadow:0 0 0 2px rgba(124,58,237,0.08)}
 .m-field input[readonly]{background:var(--paper);color:var(--ink2);cursor:default;border-style:dashed}
 .m-field input[readonly]:focus{border-color:var(--border);box-shadow:none}
-.auto-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:var(--teal-lt);color:var(--teal);font-size:8px;letter-spacing:.5px}
-.m-hint{font-size:11px;color:var(--muted);margin:-4px 0 10px}
+.auto-tag{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;background:var(--teal-lt);color:#0F766E;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;letter-spacing:var(--track-label);line-height:1.5;vertical-align:1px}
+.m-hint{font-size:var(--fs-small);color:var(--muted);margin:-4px 0 12px;max-width:75ch;text-wrap:pretty}
 .m-subj-block{border:1px solid var(--border);border-radius:9px;padding:12px 14px;background:var(--snow)}
-.m-subj-head{font-size:12px;font-weight:700;color:var(--violet);margin-bottom:8px;font-family:'DM Mono',monospace}
+.m-subj-head{font-size:var(--fs-body);font-weight:700;color:var(--violet);margin-bottom:8px}
 .m-subj-grid{display:grid;grid-template-columns:1fr repeat(4,minmax(68px,1fr));gap:8px;align-items:end}
-.m-col-lbl{font-family:'DM Mono',monospace;font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
-.m-row-lbl{font-size:12px;font-weight:600;color:var(--ink2)}
-.m-input-sm{width:100%;padding:7px 9px;background:var(--white);border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--ink);outline:none;font-family:'Plus Jakarta Sans',sans-serif;transition:border-color .15s}
+.m-col-lbl{font-size:var(--fs-meta);font-weight:600;color:var(--muted);line-height:1.3}
+.m-row-lbl{font-size:var(--fs-body);font-weight:600;color:var(--ink2)}
+.m-input-sm{width:100%;padding:7px 9px;background:var(--white);border:1px solid var(--border);border-radius:6px;font-size:var(--fs-body);color:var(--ink);outline:none;transition:border-color .15s}
 .m-input-sm:focus{border-color:var(--violet)}
 
-.m-feedback{display:none;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;font-weight:500}
+.m-feedback{display:none;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:var(--fs-body);font-weight:500}
 .m-err{background:var(--high-lt);border:1px solid var(--high-border);color:var(--high)}
 .m-ok{background:var(--low-lt);border:1px solid var(--low-border);color:var(--low)}
-.btn-modal-cancel{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s}
+.btn-modal-cancel{padding:9px 18px;border-radius:8px;font-size:var(--fs-body);font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;transition:all .15s}
 .btn-modal-cancel:hover{border-color:var(--border2);color:var(--ink)}
-.btn-modal-submit{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--violet),var(--blue));border:none;color:#fff;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;box-shadow:0 4px 12px rgba(124,58,237,0.25)}
+.btn-modal-submit{padding:9px 20px;border-radius:8px;font-size:var(--fs-body);font-weight:700;background:linear-gradient(135deg,var(--violet),var(--blue));border:none;color:#fff;cursor:pointer;transition:all .15s;box-shadow:0 4px 12px rgba(124,58,237,0.25)}
 .btn-modal-submit:hover{box-shadow:0 6px 18px rgba(124,58,237,0.38);transform:translateY(-1px)}
-.btn-modal-danger{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;background:var(--high);border:none;color:#fff;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 4px 12px rgba(220,38,38,0.25);transition:all .15s}
+.btn-modal-danger{padding:9px 20px;border-radius:8px;font-size:var(--fs-body);font-weight:700;background:var(--high);border:none;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(220,38,38,0.25);transition:all .15s}
 .btn-modal-danger:hover{opacity:.9}
-.tbl-edit-btn{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid rgba(124,58,237,0.2);background:var(--violet-lt);color:var(--violet);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .12s;margin-right:5px}
+.tbl-edit-btn{padding:3px 10px;border-radius:6px;font-size:var(--fs-meta);font-weight:600;border:1px solid rgba(124,58,237,0.2);background:var(--violet-lt);color:var(--violet);cursor:pointer;transition:all .12s;margin-right:5px}
 .tbl-edit-btn:hover{background:var(--violet-md)}
-.tbl-del-btn{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid var(--high-border);background:var(--high-lt);color:var(--high);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .12s}
+.tbl-del-btn{padding:3px 10px;border-radius:6px;font-size:var(--fs-meta);font-weight:600;border:1px solid var(--high-border);background:var(--high-lt);color:var(--high);cursor:pointer;transition:all .12s}
 .tbl-del-btn:hover{background:#FECACA}
 
 /* Interventions + lecturer admin */
-.tbl-note-btn{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid var(--info-border);background:var(--info-lt);color:var(--blue);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-right:5px}
+.tbl-note-btn{padding:3px 10px;border-radius:6px;font-size:var(--fs-meta);font-weight:600;border:1px solid var(--info-border);background:var(--info-lt);color:var(--blue);cursor:pointer;margin-right:5px}
 .tbl-note-btn:hover{background:var(--blue-lt)}
-.m-field textarea{width:100%;min-height:84px;padding:8px 10px;background:var(--snow);border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--ink);outline:none;font-family:'Plus Jakarta Sans',sans-serif;resize:vertical}
+.m-field textarea{width:100%;min-height:84px;padding:8px 10px;background:var(--snow);border:1px solid var(--border);border-radius:7px;font-size:var(--fs-body);line-height:1.5;color:var(--ink);outline:none;resize:vertical}
 .m-field textarea:focus{border-color:var(--violet)}
-.m-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.m-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
 .iv-item{border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:8px;background:var(--snow)}
-.iv-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
-.iv-notes{font-size:13px;color:var(--ink2);margin-top:6px;white-space:pre-wrap;word-break:break-word}
-.iv-meta{font-size:11px;color:var(--dim);margin-top:4px}
-.mini-select{padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--white);font-size:11px;font-family:'Plus Jakarta Sans',sans-serif}
+.iv-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--fs-small)}
+.iv-notes{font-size:var(--fs-body);line-height:1.55;color:var(--ink2);margin-top:6px;max-width:75ch;white-space:pre-wrap;overflow-wrap:anywhere}
+.iv-meta{font-size:var(--fs-meta);color:var(--muted);margin-top:4px}
+.mini-select{padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--white);font-size:var(--fs-meta)}
 .overdue{color:var(--high);font-weight:700}
 .admin-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:12px}
-.admin-form label{display:block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
-.admin-form input{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--snow);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px}
-.inline-msg{display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500}
+.admin-form label{display:block;font-size:var(--fs-meta);font-weight:600;color:var(--ink2);margin-bottom:5px}
+.admin-form input{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--snow);font-size:var(--fs-body)}
+.inline-msg{display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;font-size:var(--fs-body);font-weight:500}
 .inline-msg.ok{display:block;background:var(--low-lt);border:1px solid var(--low-border);color:var(--low)}
 .inline-msg.err{display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high)}
 @media (max-width:900px){.admin-form,.m-grid3{grid-template-columns:1fr}}
+
+/* Sidebar: dark slate, active item marked with a bar in the header colour */
+.sidebar{background:#222D32;border-right:1px solid #1A2226;padding:16px 0}
+.sb-section{color:#8FA6B0;padding:0 18px}
+.sb-link{color:#B8C7CE;border-radius:0;border:none;border-left:3px solid transparent;padding:11px 15px;font-weight:500}
+.sb-link:hover{background:#1E282C;color:#FFFFFF}
+.sb-link.active{background:#1E282C;color:#FFFFFF;border:none;border-left:3px solid #381BA0}
+.sb-new{margin:8px 12px 0;background:#381BA0;border-color:#381BA0;color:#FFFFFF}
+.sb-new:hover{background:#4A2BC2;border-color:#4A2BC2}
+
+/* Header colour, matching the student login page */
+.topbar{background:#381ba0;border-bottom:1px solid #0B1E3D;backdrop-filter:none}
+.topbar .logo{color:#FFFFFF}
+.tb-sep{background:rgba(255,255,255,0.3)}
+.tb-tag{color:rgba(255,255,255,0.75)}
+
+/* ── States: focus, disabled, load failures ── */
+:where(a,button,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.sidebar :where(a,button):focus-visible{outline-color:#C4B5FD;outline-offset:-2px}
+.topbar :where(a,button,select):focus-visible{outline-color:#FFFFFF}
+.search-input:focus-visible,.m-field :where(input,select,textarea):focus-visible,.m-input-sm:focus-visible,.upload-panel :where(input,select):focus-visible,.admin-form input:focus-visible{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,58,237,0.18)}
+:where(.btn-action,.btn-modal-submit,.btn-modal-danger,.btn-modal-cancel):disabled{opacity:.6;cursor:progress;transform:none;box-shadow:none}
+.inline-msg.info{display:block;background:var(--info-lt);border:1px solid var(--info-border);color:var(--blue)}
+.link-btn{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--violet);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.chart-err{margin-top:8px;font-size:var(--fs-small);color:var(--high)}
+.section-card .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (prefers-reduced-motion:reduce){.kpi,.chart-card{animation:none}.btn-modal-submit:hover{transform:none}}
+
+/* ── Responsive: navigation drawer + narrow-screen layout ── */
+.nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;border:none;border-radius:8px;background:transparent;color:#FFFFFF;cursor:pointer}
+.nav-toggle:hover{background:rgba(255,255,255,0.12)}
+.nav-toggle:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+.nav-toggle svg{width:22px;height:22px}
+.nav-scrim{display:none}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kpi-row-4{grid-template-columns:repeat(4,1fr)}
+
+@media (max-width:900px){
+  .nav-toggle{display:inline-flex}
+  .sidebar{position:fixed;top:0;left:0;bottom:0;height:100dvh;width:min(280px,84vw);z-index:400;
+    transform:translateX(-100%);visibility:hidden;
+    transition:transform .28s cubic-bezier(.22,1,.36,1),visibility 0s linear .28s;
+    box-shadow:8px 0 32px rgba(0,0,0,0.28);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  body.nav-open .sidebar{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.22,1,.36,1),visibility 0s}
+  .nav-scrim{display:block;position:fixed;inset:0;z-index:390;background:rgba(17,24,39,0.5);opacity:0;pointer-events:none;transition:opacity .2s ease}
+  body.nav-open .nav-scrim{opacity:1;pointer-events:auto}
+  body.nav-open{overflow:hidden}
+  .grid-2{grid-template-columns:1fr}
+  .main{padding:14px 14px 40px;min-width:0}
+  .topbar{padding:0 14px}
+  .upload-panel{grid-template-columns:1fr}
+  .kpi-row-4,.m-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tbl-wrap table{min-width:720px}
+  .tbl-wrap :where(td,th){white-space:nowrap}
+  .search-wrap{max-width:none}
+  .modal-box{margin:10px;max-height:calc(100dvh - 20px)}
+  .modal-head,.modal-body,.modal-foot{padding-left:16px;padding-right:16px}
+  .modal-foot{flex-wrap:wrap}
+}
+@media (max-width:600px){
+  .tb-sep,.tb-tag{display:none}
+  .btn-sm .btn-label{display:none}
+  .section-select{max-width:42vw}
+  .kpi-row-4,.m-grid4{grid-template-columns:1fr}
+  .m-grid4>.m-field{grid-column:1/-1 !important}
+}
+@media (pointer:coarse){
+  .sb-link,.btn-sm,.flt-btn,.section-select,.mini-select{min-height:44px}
+  .modal-close{min-width:44px;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  .sidebar,.nav-scrim{transition:none !important}
+}
 </style>
 </head>
 <body>
@@ -265,21 +342,22 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 <!-- TOPBAR -->
 <header class="topbar">
   <div class="tb-brand">
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu" aria-controls="sidebarNav" aria-expanded="false" onclick="toggleNav()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <a href="/" class="logo"><div class="logo-mark">◆</div>EduPredict</a>
     <div class="tb-sep"></div>
     <span class="tb-tag">{{ dashboard_title or 'Admin Dashboard' }}</span>
   </div>
-  <div class="live-pill"><span class="live-dot"></span>Live</div>
   <div class="tb-right">
     {% if is_lecturer and sections %}
-    <select class="section-select" onchange="location.href='/lecturer/switch-section/'+this.value+'?tab='+encodeURIComponent(location.hash.slice(1))">
+    <select class="section-select" aria-label="Active class section" onchange="location.href='/lecturer/switch-section/'+this.value+'?tab='+encodeURIComponent(location.hash.slice(1))">
       {% for section in sections %}
       <option value="{{ section.id }}" {% if active_section and section.id == active_section.id %}selected{% endif %}>{{ section.section_name }} - Sem {{ section.current_semester }}</option>
       {% endfor %}
     </select>
     {% endif %}
-    <a href="/" class="btn-sm">← Student portal</a>
-    <button class="btn-sm btn-refresh" onclick="refreshSection(this)"><span id="refresh-icon">↻</span> Refresh</button>
+    <a href="/" class="btn-sm" aria-label="Student portal">←<span class="btn-label"> Student portal</span></a>
     <a href="{{ logout_url or '/admin/logout' }}" class="btn-sm btn-logout">→ Logout</a>
   </div>
 </header>
@@ -287,7 +365,8 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 <div class="layout">
 
   <!-- SIDEBAR -->
-  <aside class="sidebar">
+  <div class="nav-scrim" onclick="closeNav()"></div>
+  <aside class="sidebar" id="sidebarNav" aria-label="Dashboard sections">
     <div class="sb-section">Analytics</div>
     <button class="sb-link active" onclick="showSection('overview',this)"><span class="sb-icon">◆</span>Overview</button>
     <button class="sb-link" onclick="showSection('academic',this)"><span class="sb-icon">▲</span>Academic trends</button>
@@ -312,9 +391,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     <button class="sb-link" onclick="showSection('lecturers',this)"><span class="sb-icon">☰</span>Lecturers &amp; sections</button>
     {% endif %}
     <a href="/predict" class="sb-new"><span>◇</span>New prediction</a>
-    <div class="sb-footer">
-      <div class="sb-footer-text">Dataset:<br><span>outputs/predictions.csv</span></div>
-    </div>
   </aside>
 
   <!-- MAIN -->
@@ -382,7 +458,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <div class="chart-card cc-r"><div class="card-hd"><div class="card-title">At-risk rate by attendance range</div><div class="card-sub">Lower attendance = higher risk</div></div><canvas id="attRiskChart" height="220"></canvas></div>
       </div>
       <div class="grid-2">
-        <div class="chart-card cc-t"><div class="card-hd"><div class="card-title">Avg CGPA by study method</div><div class="card-sub">Which methods correlate with performance</div></div><canvas id="studyMethodChart" height="200"></canvas></div>
+        <div class="chart-card cc-t"><div class="card-hd"><div class="card-title">Pass rate by subject</div><div class="card-sub">Percentage of students passing each subject, by semester</div></div><canvas id="subjectPassChart" height="200"></canvas></div>
         <div class="chart-card cc-a"><div class="card-hd"><div class="card-title">Avg CGPA by parental education</div><div class="card-sub">Socioeconomic context</div></div><canvas id="parentalEduChart" height="200"></canvas></div>
       </div>
     </div>
@@ -404,12 +480,12 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <div class="page-sub">Upload a CSV per class section, train a section-scoped model, and switch dashboard context.</div>
       </div>
       <form class="upload-panel" id="sectionUploadForm" enctype="multipart/form-data">
-        <div><label>Section name</label><input name="section_name" placeholder="CS101-A" required></div>
-        <div><label>Current semester</label><select name="current_semester"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
-        <div><label>CSV file</label><input name="csv_file" type="file" accept=".csv" required></div>
+        <div><label for="up_name">Section name</label><input id="up_name" name="section_name" placeholder="CS101-A" required></div>
+        <div><label for="up_sem">Current semester</label><select id="up_sem" name="current_semester"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+        <div><label for="up_file">CSV file</label><input id="up_file" name="csv_file" type="file" accept=".csv" required></div>
         <button class="btn-action btn-prim" type="submit">Upload & Train</button>
       </form>
-      <div id="sectionUploadMsg" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;font-size:13px"></div>
+      <div id="sectionUploadMsg" class="inline-msg" role="status"></div>
       <div class="act-btns" style="margin-bottom:14px">
         <button class="btn-action btn-prim" onclick="openAddModal()">+ Add Student to Active Section</button>
         <a class="btn-action btn-ghost" href="/api/sections/template?semester=1">Download Sem 1 Template</a>
@@ -422,7 +498,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <div><div class="card-title">Early warning notifications</div><div class="card-sub" id="notificationSub">Students are emailed when their risk level increases</div></div>
           <button class="btn-action btn-ghost" id="retryNoticesBtn" onclick="retryNotifications()" style="display:none">↻ Retry failed</button>
         </div>
-        <div id="noticeMsg" class="inline-msg"></div>
+        <div id="noticeMsg" class="inline-msg" role="status"></div>
         <div id="notificationList"><div class="tbl-empty">No notifications yet.</div></div>
       </div>
     </div>
@@ -438,17 +514,17 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <button onclick="document.getElementById('batchFile').click()" class="btn-action btn-ghost">⬆ Upload CSV</button>
         </div>
       </div>
-      <div id="batchImportMsg" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;font-size:13px"></div>
+      <div id="batchImportMsg" class="inline-msg" role="status"></div>
       <div class="toolbar">
         <div class="search-wrap">
-          <span class="search-icon">🔍</span>
-          <input class="search-input" id="studentSearch" type="text" placeholder="Search ID, name, email, gender, ethnicity…" oninput="debounceSearch()">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input class="search-input" id="studentSearch" type="search" aria-label="Search students" placeholder="Search ID, name, email, gender, ethnicity…" oninput="debounceSearch()">
         </div>
-        <button class="flt-btn active" onclick="setFilter('all',this)">All</button>
-        <button class="flt-btn fh" onclick="setFilter('High Risk',this)">High risk</button>
-        <button class="flt-btn fm" onclick="setFilter('Medium Risk',this)">Medium</button>
-        <button class="flt-btn fl" onclick="setFilter('Low Risk',this)">Low risk</button>
-        <span class="count-lbl" id="tbl-count"></span>
+        <button class="flt-btn risk-flt active" onclick="setFilter('all',this)">All</button>
+        <button class="flt-btn risk-flt fh" onclick="setFilter('High Risk',this)">High risk</button>
+        <button class="flt-btn risk-flt fm" onclick="setFilter('Medium Risk',this)">Medium</button>
+        <button class="flt-btn risk-flt fl" onclick="setFilter('Low Risk',this)">Low risk</button>
+        <span class="count-lbl" id="tbl-count" aria-live="polite"></span>
       </div>
       <div class="tbl-wrap">
         <table>
@@ -489,13 +565,13 @@ tr:hover td{background:rgba(124,58,237,0.02)}
       <div class="chart-card cc-v" style="margin-bottom:14px">
         <div class="card-hd"><div class="card-title">Add lecturer</div><div class="card-sub">Password must be at least 8 characters</div></div>
         <form class="admin-form" id="lecturerForm">
-          <div><label>Full name</label><input name="full_name" required></div>
-          <div><label>Username</label><input name="username" required autocomplete="off"></div>
-          <div><label>Email</label><input name="email" type="email"></div>
-          <div><label>Password</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div>
+          <div><label for="lec_name">Full name</label><input id="lec_name" name="full_name" required></div>
+          <div><label for="lec_user">Username</label><input id="lec_user" name="username" required autocomplete="off"></div>
+          <div><label for="lec_email">Email</label><input id="lec_email" name="email" type="email"></div>
+          <div><label for="lec_pass">Password</label><input id="lec_pass" name="password" type="password" minlength="8" required autocomplete="new-password"></div>
           <button class="btn-action btn-prim" type="submit">+ Create</button>
         </form>
-        <div id="lecturerMsg" class="inline-msg"></div>
+        <div id="lecturerMsg" class="inline-msg" role="status"></div>
       </div>
       <div class="tbl-wrap" style="margin-bottom:14px">
         <table>
@@ -515,7 +591,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     <!-- ═══ LIVE FEED ═══ -->
     <div id="sec-live" class="section">
       <div class="page-hd"><div class="page-title">Live Predictions</div><div class="page-sub">Real-time log of predictions {% if is_lecturer %}you have run{% else %}run by all staff{% endif %}. Auto-refreshes every 30 seconds.</div></div>
-      <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+      <div class="kpi-row kpi-row-4" style="margin-bottom:16px">
         <div class="kpi kv-b"><div class="kpi-top"><div class="kpi-label">Total submissions</div><div class="kpi-icon ki-b">📋</div></div><div class="kpi-val kc" id="lv-total">—</div></div>
         <div class="kpi kv-r"><div class="kpi-top"><div class="kpi-label">At-risk submitted</div><div class="kpi-icon ki-r">⚠</div></div><div class="kpi-val kd" id="lv-atrisk">—</div></div>
         <div class="kpi kv-e"><div class="kpi-top"><div class="kpi-label">Safe submitted</div><div class="kpi-icon ki-e">✓</div></div><div class="kpi-val ke" id="lv-safe">—</div></div>
@@ -532,25 +608,25 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 
 <!-- ADD / EDIT MODAL -->
 <div id="addModal" class="modal-backdrop">
-  <div class="modal-box">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
     <div class="modal-stripe"></div>
     <div class="modal-head">
       <div><div class="modal-title" id="studentModalTitle">Add new student</div><div class="modal-sub" id="studentModalSub">Enter profile, academic summary, subject marks, and attendance details.</div></div>
-      <button class="modal-close" onclick="closeAddModal()">×</button>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closeAddModal()">×</button>
     </div>
     <div class="modal-body">
-      <div id="addModalError" class="m-feedback m-err"></div>
-      <div id="addModalSuccess" class="m-feedback m-ok"></div>
+      <div id="addModalError" class="m-feedback m-err" role="alert"></div>
+      <div id="addModalSuccess" class="m-feedback m-ok" role="status"></div>
       <input id="studentFormMode" type="hidden" value="add">
       <input id="editOriginalId" type="hidden" value="">
       <div class="m-sect">Student Profile</div>
       <div class="m-grid4">
         <div class="m-field" style="grid-column:1/-1">
-          <label>Student ID <span style="color:var(--high)">*</span> <span style="text-transform:none;letter-spacing:0;color:var(--dim);font-weight:400;font-family:'Plus Jakarta Sans',sans-serif;font-size:10px">(existing range: 1001 to {{ stats.current_student_id }})</span></label>
-          <input id="add_id" type="text" placeholder="e.g. 2001">
+          <label for="add_id">Student ID <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(existing range: 1001 to {{ stats.current_student_id }})</span></label>
+          <input id="add_id" type="text" placeholder="e.g. 2001" required>
         </div>
-        <div class="m-field" style="grid-column:span 2"><label>Full name</label><input id="add_name" type="text" maxlength="100" placeholder="e.g. Nur Aisyah binti Rahman"></div>
-        <div class="m-field" style="grid-column:span 2"><label>Email <span style="text-transform:none;letter-spacing:0;color:var(--dim);font-weight:400;font-size:10px">(used for risk alerts)</span></label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
+        <div class="m-field" style="grid-column:span 2"><label for="add_name">Full name</label><input id="add_name" type="text" maxlength="100" placeholder="e.g. Nur Aisyah binti Rahman"></div>
+        <div class="m-field" style="grid-column:span 2"><label for="add_email">Email <span class="lbl-aside">(used for risk alerts)</span></label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
         {% for label, fid, placeholder, opts in [
           ('Gender','add_gender','Select',['Male','Female']),('Ethnicity','add_ethnicity','Select',['Malay','Chinese','Indian','Bumiputera Sabah/Sarawak']),
           ('Age','add_age','e.g. 20',[]),('Parental Education','add_edu','Select',["No Formal Education","Primary School (UPSR)","Secondary School (SPM)","Diploma","Bachelor's Degree","Master's Degree","PhD"]),
@@ -558,7 +634,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           ('Tutoring','add_tutoring','Select',['Yes','No']),('Extracurricular','add_extracurricular','Select',['Yes','No']),
           ('Sports','add_sports','Select',['Yes','No']),('Music','add_music','Select',['Yes','No']),('Volunteering','add_volunteering','Select',['Yes','No']),
         ] %}
-        <div class="m-field"><label>{{ label }}</label>
+        <div class="m-field"><label for="{{ fid }}">{{ label }}</label>
           {% if opts %}<select id="{{ fid }}"><option value="">— Select —</option>{% for o in opts %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
           {% else %}<input id="{{ fid }}" type="number" placeholder="{{ placeholder }}">{% endif %}
         </div>
@@ -575,7 +651,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           ('Total Barred','add_total_barred','0',[]),('Total Failed','add_total_failed','0',[]),('Risk Probability %','add_risk_probability','0',[]),
           ('Prediction','add_prediction_label','Select',['Safe','At-Risk']),('Risk Level','add_risk_level','Select',['Low Risk','Medium Risk','High Risk']),
         ] %}
-        <div class="m-field"><label>{{ label }}{% if fid in auto_fields %}<span class="auto-tag">AUTO</span>{% endif %}</label>
+        <div class="m-field"><label for="{{ fid }}">{{ label }}{% if fid in auto_fields %}<span class="auto-tag">AUTO</span>{% endif %}</label>
           {% if opts %}<select id="{{ fid }}"><option value="">— {{ placeholder }} —</option>{% for o in opts %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
           {% elif fid in auto_fields %}<input id="{{ fid }}" type="number" readonly tabindex="-1" placeholder="—">
           {% else %}<input id="{{ fid }}" type="number" step="0.01" min="0" placeholder="{{ placeholder }}">{% endif %}
@@ -593,10 +669,10 @@ tr:hover td{background:rgba(124,58,237,0.02)}
             {% for subject in ['Math','Science','English'] %}
             <div class="m-subj-grid">
               <div class="m-row-lbl">{{ subject }}</div>
-              <input id="add_sem{{ sem }}_{{ subject|lower }}_quiz" type="number" step="0.01" min="0" class="m-input-sm">
-              <input id="add_sem{{ sem }}_{{ subject|lower }}_assignment" type="number" step="0.01" min="0" class="m-input-sm">
-              <input id="add_sem{{ sem }}_{{ subject|lower }}_final" type="number" step="0.01" min="0" class="m-input-sm">
-              <input id="add_sem{{ sem }}_{{ subject|lower }}_absences" type="number" min="0" max="14" class="m-input-sm">
+              <input id="add_sem{{ sem }}_{{ subject|lower }}_quiz" type="number" aria-label="Semester {{ sem }} {{ subject }} quiz" step="0.01" min="0" class="m-input-sm">
+              <input id="add_sem{{ sem }}_{{ subject|lower }}_assignment" type="number" aria-label="Semester {{ sem }} {{ subject }} assignment" step="0.01" min="0" class="m-input-sm">
+              <input id="add_sem{{ sem }}_{{ subject|lower }}_final" type="number" aria-label="Semester {{ sem }} {{ subject }} final exam" step="0.01" min="0" class="m-input-sm">
+              <input id="add_sem{{ sem }}_{{ subject|lower }}_absences" type="number" aria-label="Semester {{ sem }} {{ subject }} absences" min="0" max="14" class="m-input-sm">
             </div>
             {% endfor %}
           </div>
@@ -613,21 +689,21 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 
 <!-- INTERVENTIONS MODAL -->
 <div id="ivModal" class="modal-backdrop">
-  <div class="modal-box" style="max-width:720px">
+  <div class="modal-box" style="max-width:720px" role="dialog" aria-modal="true" aria-labelledby="ivModalTitle">
     <div class="modal-stripe"></div>
     <div class="modal-head">
       <div><div class="modal-title" id="ivModalTitle">Interventions</div><div class="modal-sub" id="ivModalSub"></div></div>
-      <button class="modal-close" onclick="closeIvModal()">×</button>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closeIvModal()">×</button>
     </div>
     <div class="modal-body">
-      <div id="ivModalError" class="m-feedback m-err"></div>
+      <div id="ivModalError" class="m-feedback m-err" role="alert"></div>
       <div class="m-sect">Log a new action</div>
       <div class="m-grid3">
-        <div class="m-field"><label>Action type</label><select id="iv_type"></select></div>
-        <div class="m-field"><label>Status</label><select id="iv_status"></select></div>
-        <div class="m-field"><label>Follow-up date</label><input id="iv_follow" type="date"></div>
+        <div class="m-field"><label for="iv_type">Action type</label><select id="iv_type"></select></div>
+        <div class="m-field"><label for="iv_status">Status</label><select id="iv_status"></select></div>
+        <div class="m-field"><label for="iv_follow">Follow-up date</label><input id="iv_follow" type="date"></div>
       </div>
-      <div class="m-field" style="margin-top:10px"><label>Notes</label><textarea id="iv_notes" maxlength="4000" placeholder="What was discussed, agreed actions, referrals made…"></textarea></div>
+      <div class="m-field" style="margin-top:10px"><label for="iv_notes">Notes</label><textarea id="iv_notes" maxlength="4000" placeholder="What was discussed, agreed actions, referrals made…"></textarea></div>
       <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn-modal-submit" id="ivSaveBtn" onclick="saveIntervention()">Save action</button></div>
       <div class="m-sect">History</div>
       <div id="ivHistory"><div class="tbl-empty">Loading…</div></div>
@@ -637,15 +713,15 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 
 <!-- DELETE MODAL -->
 <div id="deleteModal" class="modal-backdrop">
-  <div class="modal-box" style="max-width:380px">
+  <div class="modal-box" style="max-width:380px" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="modal-stripe" style="background:linear-gradient(90deg,var(--high),var(--rose))"></div>
     <div class="modal-head">
-      <div><div class="modal-title" style="color:var(--high)">⚠ Delete student</div><div class="modal-sub">This action cannot be undone.</div></div>
-      <button class="modal-close" onclick="closeDeleteModal()">×</button>
+      <div><div class="modal-title" id="deleteModalTitle" style="color:var(--high)">⚠ Delete student</div><div class="modal-sub">This action cannot be undone.</div></div>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closeDeleteModal()">×</button>
     </div>
     <div class="modal-body">
-      <p style="font-size:13px;color:var(--muted)">Are you sure you want to delete student <strong id="deleteStudentId" style="color:var(--ink)"></strong>? All their data will be permanently removed.</p>
-      <div id="deleteModalError" class="m-feedback m-err" style="margin-top:14px"></div>
+      <p style="color:var(--muted);text-wrap:pretty">Are you sure you want to delete student <strong id="deleteStudentId" style="color:var(--ink)"></strong>? All their data will be permanently removed.</p>
+      <div id="deleteModalError" class="m-feedback m-err" role="alert" style="margin-top:14px"></div>
     </div>
     <div class="modal-foot">
       <button class="btn-modal-cancel" onclick="closeDeleteModal()">Cancel</button>
@@ -657,67 +733,96 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 <script>
 Chart.defaults.color='#6B7280';Chart.defaults.font.family='Plus Jakarta Sans';
 const GRID='rgba(0,0,0,0.05)';const TICK='#6B7280';
+Chart.defaults.font.size=12;
 const LEGEND={labels:{color:TICK,font:{size:12},boxWidth:12,padding:12}};
 const TOOLTIP={backgroundColor:'#fff',borderColor:'#E5E7EB',borderWidth:1,titleColor:'#111827',bodyColor:'#6B7280',padding:10,cornerRadius:8};
 let charts={};
+Chart.register({id:'valueLabels',afterDatasetsDraw(chart,args,o){
+  if(!o||!o.show)return;const {ctx}=chart;const type=chart.config.type;
+  chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);if(meta.hidden)return;
+    const total=ds.data.reduce((a,b)=>a+(+b||0),0);
+    meta.data.forEach((el,i)=>{const v=ds.data[i];if(v==null)return;ctx.save();
+      ctx.font="700 11px 'Plus Jakarta Sans',sans-serif";
+      if(type==='doughnut'){if(!v)return ctx.restore();const p=el.tooltipPosition();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(v.toLocaleString(),p.x,p.y-7);ctx.font="600 11px 'Plus Jakarta Sans',sans-serif";
+        ctx.fillText((v/total*100).toFixed(1)+'%',p.x,p.y+7);}
+      else{const txt=(o.decimals!=null?(+v).toFixed(o.decimals):v)+(o.suffix||'');ctx.fillStyle='#374151';
+        if(chart.options.indexAxis==='y'){ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,el.x+6,el.y);}
+        else{ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(txt,el.x,el.y-4);}}
+      ctx.restore();});});}});
+const AXT=t=>t?{display:true,text:t,color:'#374151',font:{size:12,weight:'600'}}:{display:false};
+const MULTI=['rgba(124,58,237,0.75)','rgba(37,99,235,0.7)','rgba(13,148,136,0.7)','rgba(5,150,105,0.7)','rgba(217,119,6,0.7)','rgba(225,29,72,0.7)','rgba(219,39,119,0.7)','rgba(8,145,178,0.7)'];
+const multi=n=>Array.from({length:n},(_,i)=>MULTI[i%MULTI.length]);
 const PAL={violet:'rgba(124,58,237,0.75)',blue:'rgba(37,99,235,0.7)',teal:'rgba(13,148,136,0.7)',emerald:'rgba(5,150,105,0.7)',amber:'rgba(217,119,6,0.7)',rose:'rgba(225,29,72,0.7)',high:'rgba(220,38,38,0.7)'};
 
-function mkDonut(id,labels,data,colors){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+function mkDonut(id,labels,data,colors,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
   charts[id]=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
-    options:{responsive:true,cutout:'65%',plugins:{legend:{...LEGEND,position:'right'},tooltip:{...TOOLTIP}}}});}
+    options:{responsive:true,cutout:'65%',plugins:{legend:{...LEGEND,position:'right'},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}}}});}
 
-function mkHBar(id,labels,data,colors){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+function mkHBar(id,labels,data,colors,xT,yT,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
   charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},
-    options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false},tooltip:{...TOOLTIP}},
-      scales:{x:{ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}},
-              y:{ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}}}}});}
+    options:{responsive:true,indexAxis:'y',layout:{padding:{right:vl&&vl.show?40:0}},plugins:{legend:{display:false},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}},
+      scales:{x:{title:AXT(xT),ticks:{color:TICK,font:{size:11}},grid:{color:GRID},border:{display:false}},
+              y:{title:AXT(yT),ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}}}}});}
 
-function mkBar(id,labels,data,colors){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+function mkBar(id,labels,data,colors,xT,yT,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
   charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},
-    options:{responsive:true,plugins:{legend:{display:false},tooltip:{...TOOLTIP}},
-      scales:{x:{ticks:{color:TICK,font:{size:10}},grid:{display:false},border:{display:false}},
-              y:{ticks:{color:TICK,font:{size:10}},grid:{color:GRID},border:{display:false}}}}});}
+    options:{responsive:true,layout:{padding:{top:vl&&vl.show?20:0}},plugins:{legend:{display:false},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}},
+      scales:{x:{title:AXT(xT),ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}},
+              y:{title:AXT(yT),ticks:{color:TICK,font:{size:11}},grid:{color:GRID},border:{display:false}}}}});}
 
-function mkLine(id,labels,data,color){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
-  charts[id]=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:color,backgroundColor:color.replace('0.7)','0.1)'),
+function mkLine(id,labels,data,color,xT,yT,vl){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:color,backgroundColor:color.replace(/[\d.]+\)$/,'0.15)'),
     borderWidth:2.5,pointBackgroundColor:color,pointRadius:5,tension:0.4,fill:true}]},
-    options:{responsive:true,plugins:{legend:{display:false},tooltip:{...TOOLTIP}},
-      scales:{y:{min:2.0,max:4.0,ticks:{color:TICK,font:{size:10},callback:v=>v.toFixed(2)},grid:{color:GRID},border:{display:false}},
-              x:{ticks:{color:TICK,font:{size:12,weight:'600'}},grid:{display:false},border:{display:false}}}}});}
+    options:{responsive:true,layout:{padding:{top:vl&&vl.show?20:0}},plugins:{legend:{display:false},tooltip:{...TOOLTIP},valueLabels:vl||{show:false}},
+      scales:{y:{title:AXT(yT),min:2.0,max:4.0,ticks:{color:TICK,font:{size:11},callback:v=>v.toFixed(2)},grid:{color:GRID},border:{display:false}},
+              x:{title:AXT(xT),ticks:{color:TICK,font:{size:12,weight:'600'}},grid:{display:false},border:{display:false}}}}});}
 
-async function loadOverview(){
+// Shown when a request fails, so a list never sits on "Loading…" forever
+function failRow(tbodyId,cols,retry){const el=document.getElementById(tbodyId);if(el)el.innerHTML=`<tr><td colspan="${cols}" class="tbl-empty">Couldn't load this list. <button type="button" class="link-btn" onclick="${retry}()">Try again</button></td></tr>`;}
+function failBox(id,retry){const el=document.getElementById(id);if(el)el.innerHTML=`<div class="tbl-empty">Couldn't load this. <button type="button" class="link-btn" onclick="${retry}()">Try again</button></div>`;}
+function chartFail(ids){ids.forEach(id=>{const c=document.getElementById(id),card=c&&c.closest('.chart-card');if(card&&!card.querySelector('.chart-err'))c.style.display='none';card.querySelector('.card-hd').insertAdjacentHTML('beforeend','<div class="chart-err" role="status">Couldn\'t load this chart. Refresh the page to try again.</div>');});}
+
+async function loadOverview(){try{
   const [split,levels,ethnic,gender]=await Promise.all([
     fetch('/api/risk-split').then(r=>r.json()),fetch('/api/risk-levels').then(r=>r.json()),
     fetch('/api/ethnicity-risk').then(r=>r.json()),fetch('/api/gender-risk').then(r=>r.json()),
   ]);
-  mkDonut('donutChart',['Safe','At-Risk'],[split.Safe,split['At-Risk']],[PAL.emerald,PAL.rose]);
-  mkBar('riskTierChart',['High Risk','Medium Risk','Low Risk'],[levels['High Risk'],levels['Medium Risk'],levels['Low Risk']],[PAL.rose,PAL.amber,PAL.emerald]);
-  mkHBar('ethnicChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),ethnic.map(d=>d.at_risk_pct>70?PAL.rose:d.at_risk_pct>50?PAL.amber:PAL.teal));
-  mkHBar('genderChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue]);
+  mkDonut('donutChart',['Safe','At-Risk'],[split.Safe,split['At-Risk']],[PAL.emerald,PAL.rose],{show:true});
+  mkBar('riskTierChart',['High Risk','Medium Risk','Low Risk'],[levels['High Risk'],levels['Medium Risk'],levels['Low Risk']],[PAL.rose,PAL.amber,PAL.emerald],'','',{show:true});
+  mkHBar('ethnicChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),multi(ethnic.length),'At-risk rate (%)','',{show:true,suffix:'%'});
+  mkHBar('genderChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue],'At-risk rate (%)','',{show:true,suffix:'%'});
   const highRiskBadge=document.getElementById('high-risk-badge');
   if(highRiskBadge)highRiskBadge.textContent=levels['High Risk'];
-}
+}catch(e){chartFail(['donutChart','riskTierChart','ethnicChart','genderChart']);}}
 
-async function loadAcademic(){
-  const [trend,attRisk,method,parentEdu]=await Promise.all([
+async function loadAcademic(){try{
+  const [trend,attRisk,passRate,parentEdu]=await Promise.all([
     fetch('/api/cgpa-trend').then(r=>r.json()),fetch('/api/attendance-risk').then(r=>r.json()),
-    fetch('/api/study-method').then(r=>r.json()),fetch('/api/parental-education').then(r=>r.json()),
+    fetch('/api/subject-pass-rate').then(r=>r.json()),fetch('/api/parental-education').then(r=>r.json()),
   ]);
-  mkLine('cgpaTrendChart',['Sem 1','Sem 2','Sem 3'],[trend['Sem 1'],trend['Sem 2'],trend['Sem 3']],'rgba(124,58,237,0.9)');
-  mkBar('attRiskChart',attRisk.map(d=>d.range),attRisk.map(d=>d.at_risk_pct),attRisk.map(d=>d.at_risk_pct>70?PAL.rose:d.at_risk_pct>50?PAL.amber:PAL.emerald));
-  mkHBar('studyMethodChart',method.map(d=>d.method),method.map(d=>d.avg_cgpa),method.map(()=>PAL.teal));
-  mkHBar('parentalEduChart',parentEdu.map(d=>d.education),parentEdu.map(d=>d.avg_cgpa),parentEdu.map(()=>PAL.blue));
-}
+  mkLine('cgpaTrendChart',['Sem 1','Sem 2','Sem 3'],[trend['Sem 1'],trend['Sem 2'],trend['Sem 3']],'rgba(124,58,237,0.9)','Semester','Average CGPA',{show:true,decimals:2});
+  mkBar('attRiskChart',attRisk.map(d=>d.range),attRisk.map(d=>d.at_risk_pct),multi(attRisk.length),'Attendance range (%)','At-risk rate (%)',{show:true,suffix:'%'});
+  (()=>{const id='subjectPassChart',ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();
+    const subjCols=[PAL.violet,PAL.blue,PAL.teal],sems=Object.keys(passRate.semesters);
+    charts[id]=new Chart(ctx,{type:'bar',data:{labels:sems,
+      datasets:passRate.subjects.map((subj,i)=>({label:subj,data:sems.map(sem=>passRate.semesters[sem][subj]),backgroundColor:subjCols[i%subjCols.length],borderRadius:4,borderSkipped:false}))},
+      options:{responsive:true,layout:{padding:{top:20}},plugins:{legend:LEGEND,valueLabels:{show:true,suffix:'%'},tooltip:{...TOOLTIP,callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}}},
+        scales:{x:{title:AXT('Semester'),ticks:{color:TICK,font:{size:11}},grid:{display:false},border:{display:false}},
+                y:{title:AXT('Pass rate (%)'),min:0,max:100,ticks:{color:TICK,font:{size:11}},grid:{color:GRID},border:{display:false}}}}});})();
+  mkHBar('parentalEduChart',parentEdu.map(d=>d.education),parentEdu.map(d=>d.avg_cgpa),multi(parentEdu.length),'Average CGPA','Parental education',{show:true,decimals:2});
+}catch(e){chartFail(['cgpaTrendChart','attRiskChart','subjectPassChart','parentalEduChart']);}}
 
-async function loadDemographics(){
+async function loadDemographics(){try{
   const [ethnic,gender]=await Promise.all([fetch('/api/ethnicity-risk').then(r=>r.json()),fetch('/api/gender-risk').then(r=>r.json())]);
-  mkDonut('ethnicDistChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),[PAL.violet,PAL.teal,PAL.emerald,PAL.blue]);
-  mkDonut('genderDistChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue]);
-}
+  mkDonut('ethnicDistChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.total),multi(ethnic.length),{show:true});
+  mkDonut('genderDistChart',gender.map(d=>d.gender),gender.map(d=>d.total),[PAL.violet,PAL.blue],{show:true});
+}catch(e){chartFail(['ethnicDistChart','genderDistChart']);}}
 
 let curPage=1,curRisk='all',srchTimer;
 function debounceSearch(){clearTimeout(srchTimer);srchTimer=setTimeout(()=>{curPage=1;loadStudents();},320);}
-function setFilter(risk,btn){curRisk=risk;curPage=1;document.querySelectorAll('.flt-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadStudents();}
+function setFilter(risk,btn){curRisk=risk;curPage=1;document.querySelectorAll('.risk-flt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadStudents();}
 function changePage(dir){curPage+=dir;loadStudents();}
 function rBadge(l){if(l==='High Risk')return`<span class="badge bh">High</span>`;if(l==='Medium Risk')return`<span class="badge bm">Medium</span>`;return`<span class="badge bl">Low</span>`;}
 function pBadge(p){return p==='At-Risk'?`<span class="badge br">At-Risk</span>`:`<span class="badge bs">Safe</span>`;}
@@ -732,9 +837,9 @@ function reloadStudentViews(){
 async function loadStudents(){
   const search=document.getElementById('studentSearch').value.trim();
   const params=new URLSearchParams({search,risk:curRisk,page:curPage});
-  const data=await fetch('/api/students?'+params).then(r=>r.json());
+  let data;try{data=await fetch('/api/students?'+params).then(r=>r.json());}catch(e){failRow('studentTbody',10,'loadStudents');return;}
   const total=Math.ceil(data.total/data.per_page);
-  document.getElementById('tbl-count').textContent=`${data.total} student${data.total!==1?'s':''}`;
+  document.getElementById('tbl-count').textContent=`${data.total.toLocaleString()} student${data.total!==1?'s':''}`;
   document.getElementById('pg-info').textContent=`Page ${data.page} of ${total||1}`;
   document.getElementById('pg-prev').disabled=data.page<=1;
   document.getElementById('pg-next').disabled=data.page>=total;
@@ -746,12 +851,12 @@ async function loadStudents(){
     <td>${s.gender}</td><td>${s.ethnicity}</td><td>${s.attendance}%</td>
     <td style="font-weight:700">${s.avg_cgpa}</td>
     <td>${pBadge(s.prediction)}</td><td>${rBadge(s.risk_level)}</td><td>${probCell(s.risk_prob)}</td>
-    <td><button class="tbl-note-btn" onclick="openIvModal('${s.id}')">Notes</button><button class="tbl-edit-btn" onclick="openEditModal('${s.id}')">Edit</button><button class="tbl-del-btn" onclick="openDeleteModal('${s.id}')">🗑</button></td>
+    <td><button class="tbl-note-btn" onclick="openIvModal('${s.id}')">Notes</button><button class="tbl-edit-btn" onclick="openEditModal('${s.id}')">Edit</button><button class="tbl-del-btn" onclick="openDeleteModal('${s.id}')">Delete</button></td>
   </tr>`).join('');
 }
 
 async function loadLive(){
-  const data=await fetch('/api/live-stats').then(r=>r.json());
+  let data;try{data=await fetch('/api/live-stats').then(r=>r.json());}catch(e){failBox('live-list-body','loadLive');return;}
   document.getElementById('lv-total').textContent=data.total;
   document.getElementById('lv-atrisk').textContent=data.at_risk;
   document.getElementById('lv-safe').textContent=data.safe;
@@ -767,23 +872,43 @@ async function loadLive(){
     </div>`).join('')+`</div>`;
 }
 
+const NAV_MQ=window.matchMedia('(max-width:900px)');
+function setNav(open){
+  document.body.classList.toggle('nav-open',open);
+  const t=document.getElementById('navToggle');
+  t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Close menu':'Open menu');
+  if(open){const a=document.querySelector('.sb-link.active')||document.querySelector('.sb-link');a&&a.focus();}
+}
+function toggleNav(){setNav(!document.body.classList.contains('nav-open'));}
+function closeNav(){if(document.body.classList.contains('nav-open')){setNav(false);document.getElementById('navToggle').focus();}}
+// Modals: move focus in on open, keep Tab inside, Escape closes, focus returns to the opener
+const MODAL_CLOSE={addModal:()=>closeAddModal(),ivModal:()=>closeIvModal(),deleteModal:()=>closeDeleteModal()};
+let _modalOpener=null;
+function openModal(id,focusSel){const m=document.getElementById(id);if(!m.classList.contains('open'))_modalOpener=document.activeElement;m.classList.add('open');
+  requestAnimationFrame(()=>{const f=(focusSel&&m.querySelector(focusSel))||m.querySelector('input:not([type=hidden]):not([readonly]):not(:disabled),select,textarea');(f||m.querySelector('.modal-close')).focus();});}
+function closeModal(id){const m=document.getElementById(id);if(!m.classList.contains('open'))return;m.classList.remove('open');
+  if(_modalOpener&&document.contains(_modalOpener))_modalOpener.focus();_modalOpener=null;}
+const FOCUSABLE='a[href],button:not(:disabled),input:not([type=hidden]):not(:disabled):not([tabindex="-1"]),select:not(:disabled),textarea:not(:disabled)';
+document.addEventListener('keydown',e=>{
+  const m=document.querySelector('.modal-backdrop.open');
+  if(m){if(e.key==='Escape'){MODAL_CLOSE[m.id]();return;}
+    if(e.key==='Tab'){const f=[...m.querySelectorAll(FOCUSABLE)].filter(el=>el.offsetParent!==null);if(!f.length)return;
+      const first=f[0],last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+    return;}
+  if(e.key==='Escape')closeNav();});
+NAV_MQ.addEventListener('change',e=>{if(!e.matches)setNav(false);});
+
 function showSection(name,btn){
+  if(NAV_MQ.matches&&document.body.classList.contains('nav-open'))closeNav();
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.sb-link').forEach(b=>b.classList.remove('active'));
-  document.getElementById('sec-'+name).classList.add('active');btn.classList.add('active');
+  document.querySelectorAll('.sb-link').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
+  document.getElementById('sec-'+name).classList.add('active');btn.classList.add('active');btn.setAttribute('aria-current','page');
   history.replaceState(null,'','#'+name);   // remembered across section switches and refreshes
   if(name==='academic')loadAcademic();if(name==='demographics')loadDemographics();
   if(name==='students')loadStudents();if(name==='live')loadLive();if(name==='classes')loadSections();
   if(name==='interventions')loadInterventions();if(name==='lecturers')loadLecturers();
-}
-
-async function refreshSection(btn){
-  const icon=document.getElementById('refresh-icon');icon.classList.add('spinning');btn.disabled=true;
-  try{const active=document.querySelector('.section.active').id.replace('sec-','');
-    if(active==='overview')await loadOverview();if(active==='academic')await loadAcademic();
-    if(active==='demographics')await loadDemographics();if(active==='students')await loadStudents();if(active==='live')await loadLive();if(active==='classes')await loadSections();
-    if(active==='interventions')await loadInterventions();if(active==='lecturers')await loadLecturers();
-  }finally{icon.classList.remove('spinning');btn.disabled=false;}
 }
 
 setInterval(()=>{if(document.getElementById('sec-live').classList.contains('active'))loadLive();},30000);
@@ -795,10 +920,10 @@ async function postJSON(url,body){const res=await fetch(url,{method:'POST',heade
 // INTERVENTIONS
 let ivShow='open';
 function setIvFilter(show,btn){ivShow=show;document.querySelectorAll('.iv-flt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadInterventions();}
-function ivStatusSelect(i,statuses){return`<select class="mini-select" onchange="updateIvStatus(${i.id},this.value)">${statuses.map(st=>`<option ${st===i.status?'selected':''}>${st}</option>`).join('')}</select>`;}
+function ivStatusSelect(i,statuses){return`<select class="mini-select" aria-label="Status" onchange="updateIvStatus(${i.id},this.value)">${statuses.map(st=>`<option ${st===i.status?'selected':''}>${st}</option>`).join('')}</select>`;}
 
 async function loadInterventions(){
-  const data=await fetch('/api/interventions?show='+ivShow).then(r=>r.json());
+  let data;try{data=await fetch('/api/interventions?show='+ivShow).then(r=>r.json());}catch(e){failRow('ivTbody',7,'loadInterventions');return;}
   const badge=document.getElementById('open-cases-badge');
   badge.textContent=data.open_count;badge.style.display=data.open_count?'':'none';
   const tbody=document.getElementById('ivTbody');
@@ -850,11 +975,11 @@ async function openIvModal(id){
   document.getElementById('ivModalError').style.display='none';
   document.getElementById('iv_notes').value='';document.getElementById('iv_follow').value='';
   document.getElementById('ivHistory').innerHTML='<div class="tbl-empty">Loading…</div>';
-  document.getElementById('ivModal').classList.add('open');
+  openModal('ivModal','#iv_notes');
   try{await loadIvHistory();}
   catch(e){const eb=document.getElementById('ivModalError');eb.textContent=e.message;eb.style.display='block';}
 }
-function closeIvModal(){document.getElementById('ivModal').classList.remove('open');_ivStudent=null;}
+function closeIvModal(){closeModal('ivModal');_ivStudent=null;}
 async function saveIntervention(){
   const btn=document.getElementById('ivSaveBtn'),eb=document.getElementById('ivModalError');eb.style.display='none';
   btn.disabled=true;btn.textContent='Saving…';
@@ -874,7 +999,8 @@ document.getElementById('ivModal').addEventListener('click',e=>{if(e.target===do
 function showMsg(id,ok,text){const el=document.getElementById(id);el.className='inline-msg '+(ok?'ok':'err');el.textContent=text;}
 
 async function loadLecturers(){
-  const [lec,sec]=await Promise.all([fetch('/api/admin/lecturers').then(r=>r.json()),fetch('/api/admin/sections').then(r=>r.json())]);
+  let lec,sec;try{[lec,sec]=await Promise.all([fetch('/api/admin/lecturers').then(r=>r.json()),fetch('/api/admin/sections').then(r=>r.json())]);}
+  catch(e){failRow('lecturerTbody',8,'loadLecturers');failRow('adminSectionTbody',4,'loadLecturers');return;}
   const lt=document.getElementById('lecturerTbody');
   lt.innerHTML=lec.lecturers.length?lec.lecturers.map(l=>`<tr>
     <td style="font-weight:600">${esc(l.full_name)}<div class="iv-meta">since ${l.created_at}</div></td>
@@ -889,7 +1015,7 @@ async function loadLecturers(){
   st.innerHTML=sec.sections.length?sec.sections.map(s=>`<tr>
     <td style="font-weight:600">${esc(s.name)}${s.archived?' <span class="badge bm">archived</span>':''}</td>
     <td>Sem ${s.semester}</td><td>${s.students}</td>
-    <td><select class="mini-select" onchange="assignSection(${s.id},this.value)">${opts.map(o=>`<option value="${o.id}" ${o.id===s.lecturer_id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></td>
+    <td><select class="mini-select" aria-label="Assigned lecturer for ${esc(s.name)}" onchange="assignSection(${s.id},this.value)">${opts.map(o=>`<option value="${o.id}" ${o.id===s.lecturer_id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></td>
   </tr>`).join(''):'<tr><td colspan="4" class="tbl-empty">No class sections yet. Lecturers create sections by uploading a CSV.</td></tr>';
 }
 
@@ -925,26 +1051,26 @@ async function assignSection(sectionId,lecturerId){
 
 {% if is_lecturer %}
 async function loadSections(){
-  const data=await fetch('/api/sections').then(r=>r.json());
   const box=document.getElementById('sectionCards');
+  let data;try{data=await fetch('/api/sections').then(r=>r.json());}catch(e){failBox('sectionCards','loadSections');return;}
   // Only the section picked in the top-right dropdown is shown
   const s=data.sections.find(x=>x.active)||data.sections.find(x=>!x.archived);
   if(!s){box.innerHTML='<div class="tbl-empty">No class sections yet. Upload a CSV above to create one.</div>';}
   else{box.innerHTML=`<div class="section-card">
     <div class="section-name">${esc(s.name)}</div>
-    ${s.student_rows.length ? `<table>
+    ${s.student_rows.length ? `<div class="tbl-scroll"><table>
       <thead><tr><th>Student</th><th>CGPA</th><th>Risk</th><th>Probability</th><th>Actions</th></tr></thead>
       <tbody>${s.student_rows.map(st=>`<tr>
         <td><a class="id-link" href="/dashboard/${st.id}">#${st.id}</a>${st.name?`<div class="iv-meta">${esc(st.name)}</div>`:''}</td>
         <td style="font-weight:700">${st.avg_cgpa}</td>
         <td>${rBadge(st.risk_level)}</td>
         <td>${probCell(st.risk_prob)}</td>
-        <td style="white-space:nowrap"><button class="tbl-note-btn" onclick="openIvModal('${st.id}')">Notes</button><button class="tbl-edit-btn" onclick="openEditModal('${st.id}')">Edit</button><button class="tbl-del-btn" onclick="openDeleteModal('${st.id}')">Del</button></td>
+        <td style="white-space:nowrap"><button class="tbl-note-btn" onclick="openIvModal('${st.id}')">Notes</button><button class="tbl-edit-btn" onclick="openEditModal('${st.id}')">Edit</button><button class="tbl-del-btn" onclick="openDeleteModal('${st.id}')">Delete</button></td>
       </tr>`).join('')}</tbody>
-    </table>` : `<div class="tbl-empty">No students in this section yet.</div>`}
+    </table></div>` : `<div class="tbl-empty">No students in this section yet.</div>`}
   </div>`;}
-  const notices=await fetch('/api/notifications').then(r=>r.json());
   const list=document.getElementById('notificationList');
+  let notices;try{notices=await fetch('/api/notifications').then(r=>r.json());}catch(e){failBox('notificationList','loadSections');return;}
   document.getElementById('notificationSub').textContent=notices.email_enabled
     ?'Students are emailed automatically when their risk level increases'
     :'Email is not configured on the server (set SMTP_HOST / SMTP_FROM). Changes are logged only.';
@@ -970,12 +1096,12 @@ async function retryNotifications(){
 document.getElementById('sectionUploadForm')?.addEventListener('submit',async e=>{
   e.preventDefault();
   const msg=document.getElementById('sectionUploadMsg'), form=new FormData(e.target);
-  msg.style.cssText='display:block;background:var(--info-lt);border:1px solid var(--info-border);color:var(--blue);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';
+  msg.className='inline-msg info';
   msg.textContent='Uploading section and training model...';
   try{const res=await fetch('/api/sections/upload',{method:'POST',body:form});const data=await res.json();
-    if(data.success){msg.style.cssText='display:block;background:var(--low-lt);border:1px solid var(--low-border);color:var(--low);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent=data.message;e.target.reset();loadSections();}
-    else{msg.style.cssText='display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent=data.error;}}
-  catch(err){msg.style.cssText='display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent='Server error.';}
+    if(data.success){msg.className='inline-msg ok';msg.textContent=data.message;e.target.reset();loadSections();}
+    else{msg.className='inline-msg err';msg.textContent=data.error;}}
+  catch(err){msg.className='inline-msg err';msg.textContent='Server error.';}
 });
 {% endif %}
 
@@ -1026,10 +1152,10 @@ function recomputeSummary(){
 }
 document.getElementById('addModal').addEventListener('input',e=>{if(/^add_sem\d_(math|science|english)_/.test(e.target.id))recomputeSummary();});
 
-function openAddModal(){document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModal').classList.add('open');document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();}
-function closeAddModal(){document.getElementById('addModal').classList.remove('open');}
+function openAddModal(){document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();openModal('addModal','#add_id');}
+function closeAddModal(){closeModal('addModal');}
 
-async function openEditModal(id){clearStudentForm();document.getElementById('studentFormMode').value='edit';document.getElementById('editOriginalId').value=id;document.getElementById('studentModalTitle').textContent=`Edit student ${id}`;document.getElementById('studentModalSub').textContent='Update profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Save changes';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';document.getElementById('addModal').classList.add('open');
+async function openEditModal(id){clearStudentForm();document.getElementById('studentFormMode').value='edit';document.getElementById('editOriginalId').value=id;document.getElementById('studentModalTitle').textContent=`Edit student ${id}`;document.getElementById('studentModalSub').textContent='Update profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Save changes';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';openModal('addModal','#add_name');
   try{const data=await fetch(`/api/students/${id}/full`).then(r=>r.json());if(!data.success)throw new Error(data.error||'Unable to load student.');fillStudentForm(data.student);}
   catch(e){const eb=document.getElementById('addModalError');eb.textContent=e.message;eb.style.display='block';}
 }
@@ -1038,7 +1164,7 @@ async function submitAddStudent(){
   const btn=document.getElementById('addSubmitBtn'),errBox=document.getElementById('addModalError'),sucBox=document.getElementById('addModalSuccess');
   errBox.style.display='none';sucBox.style.display='none';
   const student_id=document.getElementById('add_id').value.trim();
-  if(!student_id){errBox.textContent='Student ID is required.';errBox.style.display='block';return;}
+  if(!student_id){errBox.textContent='Student ID is required.';errBox.style.display='block';document.getElementById('add_id').focus();return;}
   const mode=document.getElementById('studentFormMode').value;
   const payload=collectStudentPayload();payload.student_id=student_id;
   const url=mode==='edit'?`/api/students/update/${document.getElementById('editOriginalId').value}`:'/api/students/add';
@@ -1053,17 +1179,17 @@ async function submitAddStudent(){
 async function uploadBatchFile(){
   const input=document.getElementById('batchFile'),msg=document.getElementById('batchImportMsg');
   if(!input.files.length)return;const form=new FormData();form.append('file',input.files[0]);
-  msg.style.cssText='display:block;background:var(--info-lt);border:1px solid var(--info-border);color:var(--blue);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent='Importing students…';
+  msg.className='inline-msg info';msg.textContent='Importing students…';
   try{const res=await fetch('/api/students/import',{method:'POST',body:form});const data=await res.json();
-    if(data.success){msg.style.cssText='display:block;background:var(--low-lt);border:1px solid var(--low-border);color:var(--low);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent=data.message;reloadStudentViews();}
-    else{msg.style.cssText='display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent=data.error;}}
-  catch(e){msg.style.cssText='display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;font-weight:500';msg.textContent='Server error.';}
+    if(data.success){msg.className='inline-msg ok';msg.textContent=data.message;reloadStudentViews();}
+    else{msg.className='inline-msg err';msg.textContent=data.error;}}
+  catch(e){msg.className='inline-msg err';msg.textContent='Server error.';}
   finally{input.value='';}
 }
 
 let _deleteId=null;
-function openDeleteModal(id){_deleteId=id;document.getElementById('deleteStudentId').textContent='#'+id;document.getElementById('deleteModalError').style.display='none';document.getElementById('deleteModal').classList.add('open');}
-function closeDeleteModal(){document.getElementById('deleteModal').classList.remove('open');_deleteId=null;}
+function openDeleteModal(id){_deleteId=id;document.getElementById('deleteStudentId').textContent='#'+id;document.getElementById('deleteModalError').style.display='none';openModal('deleteModal','.btn-modal-cancel');}
+function closeDeleteModal(){closeModal('deleteModal');_deleteId=null;}
 async function confirmDelete(){
   if(!_deleteId)return;const btn=document.getElementById('deleteConfirmBtn'),errBox=document.getElementById('deleteModalError');
   errBox.style.display='none';btn.textContent='Deleting…';btn.disabled=true;

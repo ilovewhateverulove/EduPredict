@@ -1,30 +1,10 @@
-"""
-EduPredict — sync_student_records.py
-════════════════════════════════════════════════════════════════════
-Refreshes students already in the database after the dataset is
-re-graded or the models are retrained:
-
-  - students in outputs/predictions.csv get its grades, pass/fail,
-    CGPA, failed counts and new risk prediction
-  - students added by hand (not in the CSV) are re-graded from their
-    own stored marks with the current rule; their risk is left as is
-
-Sections, names, emails, interventions and lecturers are not touched,
-and no risk-change emails are sent (this is a bulk re-grade, not a
-real change in a student's situation).
-
-Usage:
-  python sync_student_records.py --dry-run
-  python sync_student_records.py
-════════════════════════════════════════════════════════════════════
-"""
 
 import argparse
 import os
 
 import pandas as pd
 
-from app      import app, derive_academic_summary, SUBJECTS
+from app      import app, derive_academic_summary, load_sliding_risk, SUBJECTS
 from database import db, Student, Prediction, Assessment, AttendanceRecord
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +18,7 @@ def main():
 
     df = pd.read_csv(PRED_CSV)
     rows = {str(r["StudentID"]).strip(): r for _, r in df.iterrows()}
+    sliding = load_sliding_risk()
 
     with app.app_context():
         from_csv = regraded = risk_changed = 0
@@ -61,10 +42,14 @@ def main():
                         setattr(pred, f"sem{sem}_cgpa", float(row[f"Sem{sem}_CGPA"]))
                     pred.avg_cgpa = float(row["AvgCGPA"])
                     pred.total_failed = int(row["TotalSubjectsFailed"])
-                    risk_changed += pred.risk_level != row["risk_level"]
-                    pred.risk_probability = float(row["risk_probability"])
-                    pred.prediction_label = row["prediction_label"]
-                    pred.risk_level = row["risk_level"]
+                    risk = sliding.get(student.student_id, {
+                        "risk_probability": float(row["risk_probability"]),
+                        "prediction_label": row["prediction_label"],
+                        "risk_level": row["risk_level"]})
+                    risk_changed += pred.risk_level != risk["risk_level"]
+                    pred.risk_probability = risk["risk_probability"]
+                    pred.prediction_label = risk["prediction_label"]
+                    pred.risk_level = risk["risk_level"]
                 from_csv += 1
                 continue
 
