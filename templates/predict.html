@@ -5,220 +5,256 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EduPredict — Predict Semester 4 Risk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --white:#FFFFFF;--snow:#F7F8FC;--paper:#EEF0F7;--panel:#F3F4F8;
-  --ink:#111827;--ink2:#374151;--muted:#6B7280;--dim:#9CA3AF;
+  --white:#FFFFFF;--snow:#F7F8FC;--panel:#F3F4F8;
+  --ink:#111827;--ink2:#374151;--muted:#6B7280;--muted-tint:#4B5563;
   --border:#E5E7EB;--border2:#D1D5DB;
-  --violet:#7C3AED;--blue:#2563EB;--teal:#0D9488;--emerald:#059669;--amber:#D97706;--rose:#E11D48;
-  --accent:#2563EB;--high:#DC2626;--med:#D97706;--low:#059669;
+  --violet:#7C3AED;--violet-md:#C4B5FD;--blue:#2563EB;--teal:#0D9488;--emerald:#059669;--amber:#D97706;--rose:#E11D48;
+  --accent:#2563EB;--accent-lt:#EFF6FF;--accent-border:#BFDBFE;
+
+  /* Risk colours: fills for surfaces, ink for text (all ≥4.5:1 on white and their tint) */
+  --high:#DC2626;--high-ink:#B91C1C;--high-lt:#FEF2F2;--high-border:#FECACA;
+  --med:#D97706;--med-ink:#B45309;--med-lt:#FFFBEB;--med-border:#FDE68A;
+  --low:#059669;--low-ink:#047857;--low-lt:#F0FDF4;--low-border:#BBF7D0;
+
+  /* Header, matching the login pages and dashboards */
+  --brand:#381BA0;--brand-edge:#0B1E3D;
+
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:'Lora',Georgia,'Times New Roman',serif;
   --shadow-sm:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
 }
-html,body{min-height:100%;font-family:'Plus Jakarta Sans',sans-serif;
-  background:var(--white);color:var(--ink);font-size:14px}
-.orb{display:none}
-.top-stripe{height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal),var(--emerald),var(--amber),var(--rose));position:sticky;top:0;z-index:201}
-.page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+html,body{min-height:100%;font-family:var(--sans);background:var(--white);color:var(--ink);font-size:14px;line-height:1.5}
+::selection{background:var(--violet-md);color:var(--ink)}
+:where(a,button,input,select):focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+nav :where(a):focus-visible{outline-color:var(--white)}
 
-nav{height:56px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--border);background:rgba(255,255,255,.96);position:sticky;top:4px;z-index:200;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px)}
-.logo{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:17px;color:var(--ink);
-  display:flex;align-items:center;gap:8px;text-decoration:none}
-.logo-mark{width:24px;height:24px;background:linear-gradient(135deg,var(--violet),var(--blue));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.5);opacity:.6}}
-.nav-link{font-size:12px;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 13px;
-  border:1px solid var(--border);border-radius:7px;transition:all .15s;background:var(--white);display:inline-flex;align-items:center;gap:5px}
+.top-stripe{height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal),var(--emerald),var(--amber),var(--rose));position:sticky;top:0;z-index:201}
+.page{min-height:100vh;display:flex;flex-direction:column}
+
+nav{height:56px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--brand);border-bottom:1px solid var(--brand-edge);position:sticky;top:4px;z-index:200;box-shadow:var(--shadow-sm)}
+.logo{font-weight:800;font-size:17px;color:var(--white);display:flex;align-items:center;gap:8px;text-decoration:none;border-radius:6px}
+.logo-mark{width:24px;height:24px;background:linear-gradient(135deg,var(--violet),var(--blue));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--white)}
+.nav-link{font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none;min-height:36px;padding:6px 13px;
+  border:1px solid var(--border2);border-radius:7px;transition:color .15s,border-color .15s,background-color .15s;background:var(--white);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .nav-link:hover{color:var(--ink);border-color:var(--border2);background:var(--snow)}
 
-.content{flex:1;padding:32px;max-width:860px;margin:0 auto;width:100%}
-.page-hd{margin-bottom:24px;animation:fadeUp .4s ease both}
-.page-title{font-family:'Lora',serif;font-size:28px;font-weight:600;margin-bottom:6px;color:var(--ink)}
-.page-sub{font-size:13px;color:var(--muted);line-height:1.7}
-.model-badge{display:inline-flex;align-items:center;gap:8px;margin-bottom:14px;
-  padding:5px 14px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:1.5px;
-  text-transform:uppercase;background:#EFF6FF;
-  border:1px solid #BFDBFE;color:var(--accent)}
+main{flex:1;padding:32px;max-width:860px;margin:0 auto;width:100%}
+.page-hd{margin-bottom:24px;animation:fadeUp .4s cubic-bezier(.22,1,.36,1) both}
+h1{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.2;margin-bottom:6px;color:var(--ink);text-wrap:balance}
+.page-sub{font-size:14px;color:var(--muted);line-height:1.65;max-width:72ch;text-wrap:pretty}
+.model-badge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-bottom:14px;
+  padding:5px 14px;border-radius:999px;font-size:12px;font-weight:600;
+  background:var(--accent-lt);border:1px solid var(--accent-border);color:var(--accent)}
 
-.slabel{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;
-  color:var(--accent);margin:0 0 14px;display:flex;align-items:center;gap:8px}
-.slabel::after{content:'';flex:1;height:1px;background:rgba(37,99,235,0.18)}
-.sub-label{font-size:10px;letter-spacing:.5px;text-transform:uppercase;
-  color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+/* Section titles */
+.fcard h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 14px;display:flex;align-items:center;gap:10px;line-height:1.3}
+.fcard h2::after{content:'';flex:1;height:1px;background:rgba(37,99,235,0.18)}
 
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 12px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px 12px}
 
-.field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:11px;font-weight:500;letter-spacing:.5px;
-  text-transform:uppercase;color:var(--muted)}
+fieldset{border:none;min-width:0}
+legend{padding:0}
+
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field .field-name{font-size:13px;font-weight:600;color:var(--ink2);line-height:1.3}
+.max{font-weight:500;color:var(--muted)}
 .field input,.field select{
-  padding:9px 13px;background:var(--white);
-  border:1.5px solid var(--border);border-radius:9px;
-  font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:var(--ink);
-  outline:none;transition:border-color .2s,background .2s;width:100%}
-.field input::placeholder{color:var(--dim)}
-.field input:focus,.field select:focus{border-color:var(--accent);background:var(--white);box-shadow:0 0 0 4px rgba(37,99,235,0.08)}
+  padding:9px 12px;background:var(--white);
+  border:1.5px solid var(--border2);border-radius:9px;
+  font-family:var(--sans);font-size:16px;color:var(--ink);
+  transition:border-color .2s,box-shadow .2s;width:100%}
+.field input::placeholder{color:var(--muted)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(37,99,235,0.18)}
 .field select option{background:var(--white);color:var(--ink)}
-.hint{font-size:11px;color:var(--dim)}
+.hint{font-size:13px;color:var(--muted)}
 
 .fcard{background:var(--panel);border:1px solid var(--border);
-  border-radius:14px;padding:20px 22px;margin-bottom:18px;animation:fadeUp .4s ease both}
+  border-radius:14px;padding:20px 22px;margin-bottom:18px;animation:fadeUp .4s cubic-bezier(.22,1,.36,1) both}
+
+.group-title{font-size:13px;font-weight:700;color:var(--muted-tint);margin:0 0 10px}
 
 /* Subject block */
 .subj-block{background:var(--white);border:1px solid var(--border);
   border-radius:10px;padding:14px 16px;margin-bottom:10px}
 .subj-block:last-child{margin-bottom:0}
-.subj-name{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:800;
-  color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.subj-block legend{font-size:14px;font-weight:800;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:8px;float:left;width:100%}
+.subj-block legend+*{clear:both}
 .subj-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .math-dot{background:var(--blue)}
 .sci-dot{background:var(--low)}
 .eng-dot{background:var(--med)}
-.subj-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
-.carry-total-preview{padding:9px 13px;background:#EFF6FF;
-  border:1.5px solid #BFDBFE;border-radius:9px;
-  font-size:13px;font-weight:500;color:var(--accent);
-  display:flex;align-items:center;justify-content:space-between}
-.carry-total-preview .ct-label{font-size:10px;color:var(--muted);font-weight:400}
+.subj-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
+.subj-row .abs-field{grid-column:span 2}
+
+/* Calculated values */
+.calc{min-height:43px;padding:8px 12px;background:var(--accent-lt);
+  border:1.5px solid var(--accent-border);border-radius:9px;
+  display:flex;flex-direction:column;justify-content:center;gap:1px}
+.calc output{font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.calc .calc-note{font-size:12px;color:var(--muted-tint)}
+.calc.is-high{border-color:var(--high-border);background:var(--high-lt)}
+.calc.is-med{border-color:var(--med-border);background:var(--med-lt)}
+.calc.is-low{border-color:var(--low-border);background:var(--low-lt)}
+.calc.is-high output{color:var(--high-ink)}
+.calc.is-med output{color:var(--med-ink)}
+.calc.is-low output{color:var(--low-ink)}
 
 /* Result */
 .result{border-radius:14px;padding:22px 26px;margin-bottom:24px;
   display:flex;align-items:center;justify-content:space-between;
-  flex-wrap:wrap;gap:14px;animation:fadeUp .5s ease both}
-.result.high  {background:rgba(255,77,109,0.1);border:1px solid rgba(255,77,109,0.3)}
-.result.medium{background:rgba(255,179,71,0.1);border:1px solid rgba(255,179,71,0.3)}
-.result.low   {background:rgba(0,200,83,0.1);  border:1px solid rgba(0,200,83,0.3)}
-.rlabel{font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800}
-.result.high   .rlabel{color:var(--high)}
-.result.medium .rlabel{color:var(--med)}
-.result.low    .rlabel{color:var(--low)}
-.rsub{font-size:13px;color:var(--muted);margin-top:4px}
-.rprob{font-family:'Plus Jakarta Sans',sans-serif;font-size:38px;font-weight:800;text-align:right}
-.result.high   .rprob{color:var(--high)}
-.result.medium .rprob{color:var(--med)}
-.result.low    .rprob{color:var(--low)}
+  flex-wrap:wrap;gap:14px;animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both}
+.result:focus{outline:none}
+
+.result.high  {background:var(--high-lt);border:1px solid var(--high-border)}
+.result.medium{background:var(--med-lt);border:1px solid var(--med-border)}
+.result.low   {background:var(--low-lt);border:1px solid var(--low-border)}
+.rlabel{font-size:20px;font-weight:800;line-height:1.3}
+.result.high   :where(.rlabel,.rprob){color:var(--high-ink)}
+.result.medium :where(.rlabel,.rprob){color:var(--med-ink)}
+.result.low    :where(.rlabel,.rprob){color:var(--low-ink)}
+.rsub{font-size:14px;color:var(--ink2);margin-top:4px}
+.rprob{font-size:38px;font-weight:800;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
+.rprob-label{font-size:13px;color:var(--ink2);text-align:right}
+
+.lvl-High{color:var(--high-ink)} .lvl-Medium{color:var(--med-ink)} .lvl-Low{color:var(--low-ink)}
+
+.error-box{background:var(--high-lt);border:1px solid var(--high-border);border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:14px;line-height:1.5;color:var(--high-ink);font-weight:500}
+.error-box:focus{outline:none}
 
 .submit-row{display:flex;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
 .btn-submit{padding:13px 30px;background:linear-gradient(135deg,var(--violet),var(--blue));border:none;border-radius:10px;
-  font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:800;letter-spacing:.5px;
-  color:#fff;cursor:pointer;transition:opacity .2s}
-.btn-submit:hover{opacity:.88}
+  font-family:var(--sans);font-size:15px;font-weight:800;
+  color:var(--white);cursor:pointer;transition:opacity .2s}
+.btn-submit:hover{opacity:.9}
+.btn-submit:focus-visible{outline-offset:3px}
 .btn-reset{padding:13px 20px;background:var(--white);
-  border:1px solid var(--border);border-radius:10px;
-  font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s}
-.btn-reset:hover{border-color:var(--border2);color:var(--ink);background:var(--snow)}
+  border:1px solid var(--border2);border-radius:10px;
+  font-family:var(--sans);font-size:15px;font-weight:600;color:var(--ink2);cursor:pointer;transition:color .2s,border-color .2s,background-color .2s}
+.btn-reset:hover{color:var(--ink);background:var(--snow)}
+.submit-note{font-size:13px;color:var(--muted)}
 
 .info-strip{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;
   background:var(--white);border:1px solid rgba(37,99,235,0.16);
-  border-radius:9px;font-size:12px;color:var(--muted);line-height:1.7;margin-top:14px}
+  border-radius:9px;font-size:13px;color:var(--ink2);line-height:1.65;margin-top:14px}
+.info-strip .ico{font-size:16px;line-height:1.4;color:var(--accent)}
+
+.auto-pill{display:inline-block;padding:1px 8px;border-radius:5px;background:rgba(13,148,136,0.12);color:#115E59;font-size:11px;font-weight:700;letter-spacing:.04em}
+.bar-warn{color:var(--high-ink);font-weight:600}
+.sem-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.sem-stats span{padding:4px 10px;border:1px solid var(--border2);border-radius:999px;background:var(--white)}
+
+footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);background:var(--snow)}
 
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){
   .g2,.g3,.g4{grid-template-columns:1fr}
   .subj-row{grid-template-columns:1fr 1fr}
-  .content{padding:16px}
+  .subj-row .abs-field{grid-column:span 1}
+  .subj-row .calc-field{grid-column:1/-1;order:5}
+  main{padding:16px}
+  nav{padding:0 16px}
+  .fcard{padding:18px 16px}
+  .result{padding:18px}
+  .rprob,.rprob-label{text-align:left}
 }
-.auto-pill{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:5px;background:rgba(13,148,136,0.12);color:#0D9488;font-size:9px;letter-spacing:.6px;vertical-align:middle}
-.bar-warn{color:#DC2626 !important;font-weight:600}
-.sem-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:12px;color:var(--muted)}
-.sem-stats span{padding:4px 10px;border:1px solid var(--border);border-radius:999px}
-
-/* Header colour, matching the student login page */
-nav{background:#381ba0;border-bottom:1px solid #0B1E3D;backdrop-filter:none}
-nav .logo{color:#FFFFFF}
+@media(prefers-reduced-motion:reduce){
+  .page-hd,.fcard,.result{animation:none}
+}
 </style>
 </head>
 <body>
 <div class="top-stripe"></div>
-<div class="orb orb1"></div><div class="orb orb2"></div>
 <div class="page">
 
-<nav>
-  <a href="/" class="logo"><span class="logo-mark">&#9670;</span>EduPredict</a>
+<nav aria-label="Main">
+  <a href="/" class="logo"><span class="logo-mark" aria-hidden="true">&#9670;</span>EduPredict</a>
   <div style="display:flex;gap:8px">
     {% if session.get('admin_logged_in') %}
-      <a href="/admin" class="nav-link">&#8592; Admin dashboard</a>
+      <a href="/admin" class="nav-link"><span aria-hidden="true">&#8592;</span> Admin dashboard</a>
     {% elif session.get('lecturer_logged_in') %}
-      <a href="/lecturer" class="nav-link">&#8592; Lecturer dashboard</a>
+      <a href="/lecturer" class="nav-link"><span aria-hidden="true">&#8592;</span> Lecturer dashboard</a>
     {% endif %}
   </div>
 </nav>
 
-<div class="content">
+<main>
 
   <div class="page-hd">
-    <div class="model-badge">&#9670; Semester 3 → Semester 4 Prediction Model &nbsp; | &nbsp; 83.0% test accuracy · ROC-AUC 0.93</div>
-    <div class="page-title">Predict Semester 4 Risk</div>
-    <div class="page-sub">
+    <div class="model-badge"><span aria-hidden="true">&#9670;</span> <span>Semester 3 → Semester 4 Prediction Model</span></div>
+    <h1>Predict Semester 4 Risk</h1>
+    <p class="page-sub">
       Enter a student's <strong>current Semester 3</strong> data.
       Carry marks are entered <strong>per subject</strong> — Math, Science, and English each have
       their own Quiz, Assignment, and Final Exam marks.
       Attendance and CGPA are calculated automatically.
       Every submission is logged to the admin Live Feed.
-    </div>
+    </p>
   </div>
 
   {% if confidence %}
   <div class="info-strip" style="margin-top:0;margin-bottom:16px">
-    <span style="font-size:16px">&#9432;</span>
+    <span class="ico" aria-hidden="true">&#9432;</span>
     <span>
-      Prediction confidence: <strong style="color:var(--ink)">{{ confidence.label }}</strong>
-      ({{ confidence.pct }}%) &bull; Based on {{ confidence.based_on }}.
+      Prediction based on {{ confidence.based_on }}.
       {% if active_section %}Active section: {{ active_section.section_name }}.{% endif %}
       {% if not xgboost_available %} New section training will use a fallback estimator until <code>xgboost</code> is installed.{% endif %}
     </span>
   </div>
   {% if risk_factors %}
-  <div class="fcard" style="margin-top:-4px;margin-bottom:20px;animation-delay:.02s">
-    <div class="slabel">Risk Factors</div>
-    <div style="display:grid;gap:8px">
+  <section class="fcard" style="margin-top:-4px;margin-bottom:20px;animation-delay:.02s" aria-labelledby="rfTitle">
+    <h2 id="rfTitle">Risk factors</h2>
+    <ul style="display:grid;gap:8px;list-style:none">
       {% for factor in risk_factors %}
-      <div class="info-strip" style="margin:0">
-        <span style="font-size:13px;font-weight:800;color:{% if factor.level == 'High' %}#DC2626{% elif factor.level == 'Medium' %}#D97706{% else %}#059669{% endif %}">{{ factor.level }}</span>
+      <li class="info-strip" style="margin:0">
+        <strong class="lvl-{{ factor.level }}" style="font-size:13px;font-weight:800">{{ factor.level }}</strong>
         <span>{{ factor.text }}</span>
-      </div>
+      </li>
       {% endfor %}
-    </div>
-  </div>
+    </ul>
+  </section>
   {% endif %}
   {% endif %}
 
   {% if prediction_text %}
   {% set rc = 'high' if 'High' in risk_level else ('medium' if 'Medium' in risk_level else 'low') %}
-  <div class="result {{ rc }}">
+  <section class="result {{ rc }}" id="predictionResult" tabindex="-1" aria-labelledby="resultTitle">
     <div>
-      <div class="rlabel">
-        {% if 'High' in risk_level %}⚠ {% elif 'Medium' in risk_level %}ℹ {% else %}✓ {% endif %}
+      <h2 class="rlabel" id="resultTitle">
+        <span aria-hidden="true">{% if 'High' in risk_level %}⚠{% elif 'Medium' in risk_level %}ℹ{% else %}✓{% endif %}</span>
         {{ prediction_text }} — {{ risk_level }}
-      </div>
-      <div class="rsub">Sem 3 CGPA: <strong>{{ avg_cgpa }}</strong> &bull; {{ model_note or 'Based on Semester 3 data entered below' }}</div>
+      </h2>
+      <p class="rsub">Sem 3 CGPA: <strong>{{ avg_cgpa }}</strong> &bull; {{ model_note or 'Based on Semester 3 data entered below' }}</p>
     </div>
     <div>
       <div class="rprob">{{ risk_prob }}</div>
-      <div style="font-size:11px;color:var(--muted);text-align:right">risk probability</div>
+      <div class="rprob-label">risk probability</div>
     </div>
-  </div>
+  </section>
   {% endif %}
 
   {% if errors %}
-  <div style="background:rgba(255,77,77,0.1);border:1px solid rgba(255,77,77,0.3);
-    border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#FF9090">
+  <div class="error-box" id="predictError" role="alert" tabindex="-1">
     {{ errors[0] }}
   </div>
   {% endif %}
 
-  <form method="POST" action="/predict" id="predictForm">
+  <form method="POST" action="/predict" id="predictForm" aria-label="Student data for prediction">
 
     <!-- ══ STUDENT PROFILE ══ -->
-    <div class="fcard" style="animation-delay:.04s">
-      <div class="slabel">Student Profile</div>
-      <div class="g2" style="margin-bottom:14px">
+    <section class="fcard" style="animation-delay:.04s" aria-labelledby="profileTitle">
+      <h2 id="profileTitle">Student profile</h2>
+      <div class="g2" style="margin-bottom:16px">
         <div class="field">
-          <label>Gender</label>
-          <select name="gender" required>
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender" required>
             <option value="" disabled {% if not request.form.gender %}selected{% endif %}>Select</option>
             {% for g in ['Male','Female'] %}
             <option value="{{ g }}" {% if request.form.gender==g %}selected{% endif %}>{{ g }}</option>
@@ -226,8 +262,8 @@ nav .logo{color:#FFFFFF}
           </select>
         </div>
         <div class="field">
-          <label>Ethnicity</label>
-          <select name="ethnicity" required>
+          <label for="ethnicity">Ethnicity</label>
+          <select id="ethnicity" name="ethnicity" required>
             <option value="" disabled {% if not request.form.ethnicity %}selected{% endif %}>Select</option>
             {% for e in ['Malay','Chinese','Indian','Bumiputera Sabah/Sarawak'] %}
             <option value="{{ e }}" {% if request.form.ethnicity==e %}selected{% endif %}>{{ e }}</option>
@@ -235,8 +271,8 @@ nav .logo{color:#FFFFFF}
           </select>
         </div>
         <div class="field">
-          <label>Parental education</label>
-          <select name="education" required>
+          <label for="education">Parental education</label>
+          <select id="education" name="education" required>
             <option value="" disabled {% if not request.form.education %}selected{% endif %}>Select</option>
             {% for ed in ["No Formal Education","Primary School (UPSR)","Secondary School (SPM)","Diploma","Bachelor's Degree","Master's Degree","PhD"] %}
             <option value="{{ ed }}" {% if request.form.education==ed %}selected{% endif %}>{{ ed }}</option>
@@ -244,14 +280,14 @@ nav .logo{color:#FFFFFF}
           </select>
         </div>
         <div class="field">
-          <label>Study hours / week</label>
-          <input type="number" name="study_hours" min="0" max="60" step="0.5"
+          <label for="study_hours">Study hours per week</label>
+          <input type="number" id="study_hours" name="study_hours" min="0" max="60" step="0.5" inputmode="decimal"
             placeholder="e.g. 12.0"
             value="{{ request.form.study_hours or '' }}" required>
         </div>
         <div class="field">
-          <label>Study method</label>
-          <select name="method" required>
+          <label for="method">Study method</label>
+          <select id="method" name="method" required>
             <option value="" disabled {% if not request.form.method %}selected{% endif %}>Select</option>
             {% for m in ['Notes','Textbook','Group Study','Online Videos','Mixed'] %}
             <option value="{{ m }}" {% if request.form.method==m %}selected{% endif %}>{{ m }}</option>
@@ -259,8 +295,8 @@ nav .logo{color:#FFFFFF}
           </select>
         </div>
         <div class="field">
-          <label>Tutoring</label>
-          <select name="tutoring" required>
+          <label for="tutoring">Tutoring</label>
+          <select id="tutoring" name="tutoring" required>
             <option value="" disabled {% if not request.form.tutoring %}selected{% endif %}>Select</option>
             <option value="Yes" {% if request.form.tutoring=='Yes' %}selected{% endif %}>Yes</option>
             <option value="No"  {% if request.form.tutoring=='No'  %}selected{% endif %}>No</option>
@@ -268,14 +304,14 @@ nav .logo{color:#FFFFFF}
         </div>
       </div>
 
-      <div style="padding-top:14px;border-top:1px solid var(--border)">
-        <div class="sub-label">Co-curricular activities</div>
-        <div class="g4">
+      <fieldset style="padding-top:14px;border-top:1px solid var(--border)">
+        <legend class="group-title" style="float:left;width:100%">Co-curricular activities</legend>
+        <div class="g4" style="clear:both">
           {% for label, name in [('Extracurricular','extracurricular'),
             ('Sports','sports'),('Music','music'),('Volunteering','volunteering')] %}
           <div class="field">
-            <label>{{ label }}</label>
-            <select name="{{ name }}" required>
+            <label for="{{ name }}">{{ label }}</label>
+            <select id="{{ name }}" name="{{ name }}" required>
               <option value="" disabled {% if not request.form[name] %}selected{% endif %}>Select</option>
               <option value="Yes" {% if request.form[name]=='Yes' %}selected{% endif %}>Yes</option>
               <option value="No"  {% if request.form[name]=='No'  %}selected{% endif %}>No</option>
@@ -283,15 +319,15 @@ nav .logo{color:#FFFFFF}
           </div>
           {% endfor %}
         </div>
-      </div>
-    </div>
+      </fieldset>
+    </section>
 
     <!-- ══ PER-SUBJECT MARKS ══ -->
-    <div class="fcard" style="animation-delay:.08s">
-      <div class="slabel">Semester 3 — Per-Subject Carry Marks &amp; Final Exam</div>
+    <section class="fcard" style="animation-delay:.08s" aria-labelledby="marksTitle">
+      <h2 id="marksTitle">Semester 3 — Per-Subject Carry Marks &amp; Final Exam</h2>
 
       <div class="info-strip" style="margin-top:0;margin-bottom:16px">
-        <span style="font-size:16px">&#9432;</span>
+        <span class="ico" aria-hidden="true">&#9432;</span>
         <span>
           Each subject has <strong style="color:var(--ink)">its own</strong>
           Quiz (/20) + Assignment (/40) = Carry Total (/60), plus a Final Exam (/40).
@@ -301,202 +337,114 @@ nav .logo{color:#FFFFFF}
         </span>
       </div>
 
-      <!-- Math -->
-      <div class="subj-block">
-        <div class="subj-name">
-          <span class="subj-dot math-dot"></span> Mathematics
-        </div>
+      {% for key, subject, dot, ph in [
+        ('math','Mathematics','math-dot',{'quiz':'14.0','assn':'28.0','final':'24.0','abs':'3'}),
+        ('sci','Science','sci-dot',{'quiz':'15.0','assn':'30.0','final':'26.0','abs':'3'}),
+        ('eng','English','eng-dot',{'quiz':'13.0','assn':'26.0','final':'22.0','abs':'4'}),
+      ] %}
+      <fieldset class="subj-block">
+        <legend><span class="subj-dot {{ dot }}" aria-hidden="true"></span>{{ subject }}</legend>
         <div class="subj-row">
           <div class="field">
-            <label>Quiz <span style="color:var(--dim)">/20</span></label>
-            <input type="number" name="math_quiz" min="0" max="20" step="0.1"
-              placeholder="e.g. 14.0" id="math_quiz"
-              value="{{ request.form.math_quiz or '' }}"
-              oninput="updateCarry('math')" required>
+            <label for="{{ key }}_quiz">Quiz <span class="max">/20</span></label>
+            <input type="number" id="{{ key }}_quiz" name="{{ key }}_quiz" min="0" max="20" step="0.1" inputmode="decimal"
+              placeholder="e.g. {{ ph.quiz }}"
+              value="{{ request.form[key ~ '_quiz'] or '' }}" required>
           </div>
           <div class="field">
-            <label>Assignment <span style="color:var(--dim)">/40</span></label>
-            <input type="number" name="math_assn" min="0" max="40" step="0.1"
-              placeholder="e.g. 28.0" id="math_assn"
-              value="{{ request.form.math_assn or '' }}"
-              oninput="updateCarry('math')" required>
+            <label for="{{ key }}_assn">Assignment <span class="max">/40</span></label>
+            <input type="number" id="{{ key }}_assn" name="{{ key }}_assn" min="0" max="40" step="0.1" inputmode="decimal"
+              placeholder="e.g. {{ ph.assn }}"
+              value="{{ request.form[key ~ '_assn'] or '' }}" required>
           </div>
-          <div class="field">
-            <label>Carry total <span style="color:var(--dim)">/60 (auto)</span></label>
-            <div class="carry-total-preview" id="math_carry_preview">
-              <span id="math_carry_val">—</span>
-              <span class="ct-label">Quiz + Assignment</span>
+          <div class="field calc-field">
+            <span class="field-name" id="{{ key }}_carry_name">Carry total <span class="max">/60, calculated</span></span>
+            <div class="calc" id="{{ key }}_carry_preview">
+              <output id="{{ key }}_carry_val" for="{{ key }}_quiz {{ key }}_assn" aria-labelledby="{{ key }}_carry_name" aria-live="polite">—</output>
+              <span class="calc-note">Quiz + Assignment</span>
             </div>
           </div>
           <div class="field">
-            <label>Final exam <span style="color:var(--dim)">/40</span></label>
-            <input type="number" name="math_final" min="0" max="40" step="0.1"
-              placeholder="e.g. 24.0"
-              value="{{ request.form.math_final or '' }}" required>
+            <label for="{{ key }}_final">Final exam <span class="max">/40</span></label>
+            <input type="number" id="{{ key }}_final" name="{{ key }}_final" min="0" max="40" step="0.1" inputmode="decimal"
+              placeholder="e.g. {{ ph.final }}"
+              value="{{ request.form[key ~ '_final'] or '' }}" required>
+          </div>
+          <div class="field abs-field">
+            <label for="{{ key }}_abs3">{{ subject }} absences <span class="max">/14</span></label>
+            <input type="number" id="{{ key }}_abs3" name="{{ key }}_abs3" min="0" max="14" step="1" inputmode="numeric"
+              placeholder="e.g. {{ ph.abs }}"
+              value="{{ request.form[key ~ '_abs3'] or '' }}" aria-describedby="{{ key }}_bar_warn" required>
+            <span aria-live="polite"><span class="hint bar-warn" id="{{ key }}_bar_warn" style="display:none">Barred: more than 5 absences, so the final exam counts as 0</span></span>
           </div>
         </div>
-        <div style="margin-top:10px">
-          <div class="field">
-            <label>Math absences <span style="color:var(--dim)">/14</span></label>
-            <input type="number" name="math_abs3" min="0" max="14" step="1"
-              placeholder="e.g. 3" id="math_abs3"
-              value="{{ request.form.math_abs3 or '' }}" required>
-            <span class="hint bar-warn" id="math_bar_warn" style="display:none">Barred: more than 5 absences, so the final exam counts as 0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Science -->
-      <div class="subj-block">
-        <div class="subj-name">
-          <span class="subj-dot sci-dot"></span> Science
-        </div>
-        <div class="subj-row">
-          <div class="field">
-            <label>Quiz <span style="color:var(--dim)">/20</span></label>
-            <input type="number" name="sci_quiz" min="0" max="20" step="0.1"
-              placeholder="e.g. 15.0" id="sci_quiz"
-              value="{{ request.form.sci_quiz or '' }}"
-              oninput="updateCarry('sci')" required>
-          </div>
-          <div class="field">
-            <label>Assignment <span style="color:var(--dim)">/40</span></label>
-            <input type="number" name="sci_assn" min="0" max="40" step="0.1"
-              placeholder="e.g. 30.0" id="sci_assn"
-              value="{{ request.form.sci_assn or '' }}"
-              oninput="updateCarry('sci')" required>
-          </div>
-          <div class="field">
-            <label>Carry total <span style="color:var(--dim)">/60 (auto)</span></label>
-            <div class="carry-total-preview" id="sci_carry_preview">
-              <span id="sci_carry_val">—</span>
-              <span class="ct-label">Quiz + Assignment</span>
-            </div>
-          </div>
-          <div class="field">
-            <label>Final exam <span style="color:var(--dim)">/40</span></label>
-            <input type="number" name="sci_final" min="0" max="40" step="0.1"
-              placeholder="e.g. 26.0"
-              value="{{ request.form.sci_final or '' }}" required>
-          </div>
-        </div>
-        <div style="margin-top:10px">
-          <div class="field">
-            <label>Science absences <span style="color:var(--dim)">/14</span></label>
-            <input type="number" name="sci_abs3" min="0" max="14" step="1"
-              placeholder="e.g. 3" id="sci_abs3"
-              value="{{ request.form.sci_abs3 or '' }}" required>
-            <span class="hint bar-warn" id="sci_bar_warn" style="display:none">Barred: more than 5 absences, so the final exam counts as 0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- English -->
-      <div class="subj-block">
-        <div class="subj-name">
-          <span class="subj-dot eng-dot"></span> English
-        </div>
-        <div class="subj-row">
-          <div class="field">
-            <label>Quiz <span style="color:var(--dim)">/20</span></label>
-            <input type="number" name="eng_quiz" min="0" max="20" step="0.1"
-              placeholder="e.g. 13.0" id="eng_quiz"
-              value="{{ request.form.eng_quiz or '' }}"
-              oninput="updateCarry('eng')" required>
-          </div>
-          <div class="field">
-            <label>Assignment <span style="color:var(--dim)">/40</span></label>
-            <input type="number" name="eng_assn" min="0" max="40" step="0.1"
-              placeholder="e.g. 26.0" id="eng_assn"
-              value="{{ request.form.eng_assn or '' }}"
-              oninput="updateCarry('eng')" required>
-          </div>
-          <div class="field">
-            <label>Carry total <span style="color:var(--dim)">/60 (auto)</span></label>
-            <div class="carry-total-preview" id="eng_carry_preview">
-              <span id="eng_carry_val">—</span>
-              <span class="ct-label">Quiz + Assignment</span>
-            </div>
-          </div>
-          <div class="field">
-            <label>Final exam <span style="color:var(--dim)">/40</span></label>
-            <input type="number" name="eng_final" min="0" max="40" step="0.1"
-              placeholder="e.g. 22.0"
-              value="{{ request.form.eng_final or '' }}" required>
-          </div>
-        </div>
-        <div style="margin-top:10px">
-          <div class="field">
-            <label>English absences <span style="color:var(--dim)">/14</span></label>
-            <input type="number" name="eng_abs3" min="0" max="14" step="1"
-              placeholder="e.g. 4" id="eng_abs3"
-              value="{{ request.form.eng_abs3 or '' }}" required>
-            <span class="hint bar-warn" id="eng_bar_warn" style="display:none">Barred: more than 5 absences, so the final exam counts as 0</span>
-          </div>
-        </div>
-      </div>
-    </div>
+      </fieldset>
+      {% endfor %}
+    </section>
 
     <!-- ══ ATTENDANCE & CGPA (calculated) ══ -->
-    <div class="fcard" style="animation-delay:.12s">
-      <div class="slabel">Semester 3 — Attendance &amp; CGPA <span class="auto-pill">AUTO</span></div>
+    <section class="fcard" style="animation-delay:.12s" aria-labelledby="calcTitle">
+      <h2 id="calcTitle"><span>Semester 3 — Attendance &amp; CGPA</span> <span class="auto-pill">AUTO</span></h2>
       <div class="info-strip" style="margin-top:0;margin-bottom:16px">
-        <span style="font-size:16px">&#9432;</span>
+        <span class="ico" aria-hidden="true">&#9432;</span>
         <span>Calculated from the subject marks and absences above: attendance = classes attended out of 42,
           CGPA = average grade point of the 3 subjects (minimum 1.50). IIUM barring threshold: 64.3%.</span>
       </div>
       <div class="g3">
         <div class="field">
-          <label>Attendance %</label>
-          <div class="carry-total-preview"><span id="att3_val">—</span><span class="ct-label">(42 − absences) / 42</span></div>
+          <span class="field-name" id="att3_name">Attendance %</span>
+          <div class="calc" id="att3_box"><output id="att3_val" aria-labelledby="att3_name" aria-live="polite">—</output><span class="calc-note">(42 − absences) / 42</span></div>
         </div>
         <div class="field">
-          <label>Total absences</label>
-          <div class="carry-total-preview"><span id="abs3_val">—</span><span class="ct-label">out of 42 classes</span></div>
+          <span class="field-name" id="abs3_name">Total absences</span>
+          <div class="calc" id="abs3_box"><output id="abs3_val" aria-labelledby="abs3_name" aria-live="polite">—</output><span class="calc-note">out of 42 classes</span></div>
         </div>
         <div class="field">
-          <label>Sem 3 CGPA</label>
-          <div class="carry-total-preview"><span id="sem3_val">—</span><span class="ct-label">from subject grade points</span></div>
+          <span class="field-name" id="sem3_name">Sem 3 CGPA</span>
+          <div class="calc" id="sem3_box"><output id="sem3_val" aria-labelledby="sem3_name" aria-live="polite">—</output><span class="calc-note">from subject grade points</span></div>
         </div>
       </div>
-      <div class="sem-stats" id="sem3_stats"></div>
-    </div>
+      <div class="sem-stats" id="sem3_stats" aria-live="polite"></div>
+    </section>
 
     <!-- Submit -->
     <div class="submit-row">
-      <button type="submit" class="btn-submit">&#9670; Predict Semester 4 Risk</button>
-      <button type="button" class="btn-reset"
-        onclick="if(confirm('Clear all fields?')){document.getElementById('predictForm').reset();refreshAll();}">
-        Clear form
-      </button>
-      <span style="font-size:12px;color:var(--dim)">
-        Sem 3 model &bull; 83.0% test accuracy &bull; Logged to admin live feed
+      <button type="submit" class="btn-submit"><span aria-hidden="true">&#9670;</span> Predict Semester 4 Risk</button>
+      <button type="button" class="btn-reset" id="clearFormBtn">Clear form</button>
+      <span class="submit-note">
+        Sem 3 model &bull; Logged to admin live feed
       </span>
     </div>
 
   </form>
-</div>
+</main>
 
-<footer style="text-align:center;padding:18px 32px;font-size:11px;
-  color:var(--dim);border-top:1px solid var(--border);background:var(--snow)">
-  EduPredict &copy; 2025 &mdash; Sem 3 → Sem 4 Prediction Model
+<footer>
+  EduPredict &copy; {{ current_year }} &mdash; Sem 3 → Sem 4 Prediction Model
 </footer>
 </div>
 
 <script>
+// Status words next to each calculated value, so pass/fail never relies on colour alone
+function setCalc(boxId, valId, text, tier, word){
+  const box=document.getElementById(boxId), out=document.getElementById(valId);
+  box.classList.remove('is-high','is-med','is-low');
+  if (tier) box.classList.add('is-'+tier);
+  out.textContent = word ? `${text} · ${word}` : text;
+}
+
 // Live carry total preview
 function updateCarry(subj) {
   const quiz = parseFloat(document.getElementById(subj + '_quiz').value) || 0;
   const assn = parseFloat(document.getElementById(subj + '_assn').value) || 0;
-  const carry = (quiz + assn).toFixed(1);
-  const valEl = document.getElementById(subj + '_carry_val');
-  const box   = document.getElementById(subj + '_carry_preview');
-  valEl.textContent = carry + ' / 60';
-  // Colour code
-  const c = parseFloat(carry);
-  if (c >= 36)      { box.style.borderColor='rgba(0,200,83,0.3)';  valEl.style.color='var(--low)'; }
-  else if (c >= 30) { box.style.borderColor='rgba(255,179,71,0.3)'; valEl.style.color='var(--med)'; }
-  else              { box.style.borderColor='rgba(255,77,109,0.3)'; valEl.style.color='var(--high)'; }
+  const c = parseFloat((quiz + assn).toFixed(1));
+  if (document.getElementById(subj + '_quiz').value === '' && document.getElementById(subj + '_assn').value === '') {
+    setCalc(subj + '_carry_preview', subj + '_carry_val', '—'); return;
+  }
+  const label = c.toFixed(1) + ' / 60';
+  if (c >= 36)      setCalc(subj + '_carry_preview', subj + '_carry_val', label, 'low',  'Pass');
+  else if (c >= 30) setCalc(subj + '_carry_preview', subj + '_carry_val', label, 'med',  'Just passing');
+  else              setCalc(subj + '_carry_preview', subj + '_carry_val', label, 'high', 'Below pass mark');
 }
 
 // Attendance & CGPA preview. Mirrors derive_academic_summary() in app.py, which
@@ -521,25 +469,51 @@ function updateSummary() {
     points.push(out.point); absences+=abs; barred+=isBar?1:0;
     failed+=out.passed?0:1;
   });
-  const set=(id,text,color)=>{const el=document.getElementById(id);el.textContent=text;el.style.color=color||'';};
   if (!any) {
-    ['att3_val','abs3_val','sem3_val'].forEach(id=>set(id,'—'));
+    setCalc('att3_box','att3_val','—'); setCalc('abs3_box','abs3_val','—'); setCalc('sem3_box','sem3_val','—');
     document.getElementById('sem3_stats').innerHTML=''; return;
   }
   const att=round1((42-absences)/42*100);
   const cgpa=Math.round(Math.min(4,Math.max(1.5,points.reduce((x,y)=>x+y,0)/3))*100)/100;
-  set('att3_val', att.toFixed(1)+'%', att<64.3?'var(--high)':att<75?'var(--med)':'var(--low)');
-  set('abs3_val', absences+' / 42', absences>=12?'var(--high)':absences>=8?'var(--med)':'var(--low)');
-  set('sem3_val', cgpa.toFixed(2), cgpa<2.5?'var(--high)':cgpa<3?'var(--med)':'var(--low)');
+  if (att<64.3)      setCalc('att3_box','att3_val',att.toFixed(1)+'%','high','Below barring threshold');
+  else if (att<75)   setCalc('att3_box','att3_val',att.toFixed(1)+'%','med','Low');
+  else               setCalc('att3_box','att3_val',att.toFixed(1)+'%','low','OK');
+  if (absences>=12)      setCalc('abs3_box','abs3_val',absences+' / 42','high','High');
+  else if (absences>=8)  setCalc('abs3_box','abs3_val',absences+' / 42','med','Moderate');
+  else                   setCalc('abs3_box','abs3_val',absences+' / 42','low','OK');
+  if (cgpa<2.5)      setCalc('sem3_box','sem3_val',cgpa.toFixed(2),'high','At risk');
+  else if (cgpa<3)   setCalc('sem3_box','sem3_val',cgpa.toFixed(2),'med','Watch');
+  else               setCalc('sem3_box','sem3_val',cgpa.toFixed(2),'low','Good');
   document.getElementById('sem3_stats').innerHTML =
     `<span>Barred subjects: <strong>${barred}</strong></span><span>Failed subjects: <strong>${failed}</strong></span>`;
 }
 
 function refreshAll(){ ['math','sci','eng'].forEach(s => updateCarry(s)); updateSummary(); }
-document.getElementById('predictForm').addEventListener('input', updateSummary);
+const form = document.getElementById('predictForm');
+form.addEventListener('input', e => {
+  const m = /^(math|sci|eng)_(quiz|assn)$/.exec(e.target.name || '');
+  if (m) updateCarry(m[1]);
+  updateSummary();
+});
+
+// form.reset() would restore the values the server rendered after a submission,
+// so clear every field explicitly
+document.getElementById('clearFormBtn').addEventListener('click', () => {
+  if (!confirm('Clear all fields?')) return;
+  [...form.elements].forEach(el => {
+    if (el.tagName === 'SELECT') el.selectedIndex = 0;
+    else if (el.tagName === 'INPUT') el.value = '';
+  });
+  refreshAll();
+  const first = document.getElementById('gender'); if (first) first.focus();
+});
 
 // Init previews if form was re-submitted with values
 refreshAll();
+
+// After a submission, take keyboard and screen-reader users to the outcome
+const outcome = document.getElementById('predictError') || document.getElementById('predictionResult');
+if (outcome) outcome.focus({preventScroll: true});
 </script>
 </body>
 </html>

@@ -2561,9 +2561,13 @@ def predict():
                                model_note=model_note,
                                risk_factors=risk_factors,
                                xgboost_available=XGBOOST_AVAILABLE)
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        return render_template("predict.html", errors=[str(e)],
+        # Keep the technical detail in the server log; staff get a message they can act on
+        app.logger.exception("Prediction failed")
+        message = ("The prediction couldn't be run. Check that every mark, absence and study-hours "
+                   "value is a number within its range, then try again.")
+        return render_template("predict.html", errors=[message],
                                confidence=confidence,
                                active_section=active_section,
                                xgboost_available=XGBOOST_AVAILABLE)
