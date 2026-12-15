@@ -686,61 +686,78 @@
 <style>
   #ep-chat-panel {
     display: none; position: fixed; bottom: 24px; right: 24px; z-index: 1001;
-    width: min(360px, calc(100vw - 32px)); height: min(520px, calc(100vh - 48px));
+    width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100dvh - 48px));
     background: var(--white); border: 1px solid var(--border2); border-radius: 16px;
     flex-direction: column; overflow: hidden;
-    box-shadow: 0 12px 36px rgba(17,24,39,0.18);
+    box-shadow: 0 16px 40px rgba(17,24,39,0.18), 0 2px 6px rgba(17,24,39,0.06);
+    transform-origin: bottom right;
   }
-  #ep-chat-panel.open { display: flex; }
-  .ep-head { padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-  .ep-head-ico { width: 34px; height: 34px; border-radius: 50%; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--blue); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #ep-chat-panel.open { display: flex; animation: ep-in .22s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes ep-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+
+  .ep-head { padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .ep-head-text { flex: 1; min-width: 0; }
-  .ep-head h2 { font-size: var(--fs-body); font-weight: 700; color: var(--ink); }
+  .ep-head h2 { font-size: var(--fs-body); font-weight: 700; color: var(--ink); line-height: 1.3; }
   .ep-head p { font-size: var(--fs-meta); color: var(--low-ink); display: flex; align-items: center; gap: 6px; }
   .ep-head p::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .ep-icon-btn { width: 40px; height: 40px; border-radius: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ep-icon-btn { width: 40px; height: 40px; border-radius: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, color .15s; }
   .ep-icon-btn:hover { background: var(--panel); color: var(--ink); }
+  .ep-icon-btn[hidden] { display: none; }
 
-  #ep-chat-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
-  .ep-msg { max-width: 88%; display: flex; flex-direction: column; gap: 3px; }
+  #ep-chat-msgs { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; overscroll-behavior: contain; }
+  .ep-msg { max-width: 88%; display: flex; flex-direction: column; gap: 4px; }
   .ep-msg.ai  { align-self: flex-start; }
-  .ep-msg.usr { align-self: flex-end; }
-  .ep-bubble { padding: 9px 13px; border-radius: 12px; font-size: var(--fs-small); line-height: 1.55; word-break: break-word; }
+  .ep-msg.usr { align-self: flex-end; align-items: flex-end; }
+  .ep-bubble { padding: 10px 14px; border-radius: 14px; font-size: var(--fs-small); line-height: 1.55; overflow-wrap: anywhere; }
   .ep-msg.ai  .ep-bubble { background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .ep-msg.usr .ep-bubble { background: #EFF6FF; color: #1E3A8A; border: 1px solid #BFDBFE; border-bottom-right-radius: 4px; }
+  .ep-msg.usr .ep-bubble { background: var(--blue); color: var(--white); border-bottom-right-radius: 4px; }
   .ep-msg.err .ep-bubble { background: var(--high-bg); color: var(--high-ink); border-color: var(--high-line); }
-  .ep-time { font-size: .6875rem; color: var(--muted); }
-  .ep-msg.usr .ep-time { text-align: right; }
+  .ep-bubble p + p, .ep-bubble p + ol, .ep-bubble p + ul, .ep-bubble ol + p, .ep-bubble ul + p, .ep-bubble ol + ol, .ep-bubble ul + ul { margin-top: 8px; }
+  .ep-bubble ol, .ep-bubble ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  .ep-bubble li::marker { color: var(--muted); font-weight: 600; }
+  .ep-bubble strong { font-weight: 700; }
+  .ep-bubble code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; background: rgba(17,24,39,0.06); padding: 1px 4px; border-radius: 4px; }
+  .ep-time { font-size: .6875rem; color: var(--muted); padding: 0 4px; }
+  .ep-retry { align-self: flex-start; margin-top: 2px; font-family: inherit; font-size: var(--fs-meta); font-weight: 600; color: var(--high-ink); background: var(--white); border: 1px solid var(--high-line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .ep-retry:hover { background: var(--high-bg); }
 
-  #ep-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
-  .ep-chip { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 20px; padding: 6px 12px; font-family: inherit; font-size: var(--fs-meta); font-weight: 500; color: var(--accent); cursor: pointer; transition: background .15s; }
-  .ep-chip:hover { background: #DBEAFE; }
+  #ep-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+  #ep-chips[hidden] { display: none; }
+  .ep-chip { min-height: 32px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 999px; padding: 6px 12px; font-family: inherit; font-size: var(--fs-meta); font-weight: 600; color: var(--accent); cursor: pointer; transition: background .15s, border-color .15s; }
+  .ep-chip:hover { background: #DBEAFE; border-color: #93C5FD; }
 
-  #ep-input-row { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
-  #ep-input { flex: 1; min-width: 0; background: var(--white); border: 1px solid var(--field-border); border-radius: 20px; padding: 8px 14px; font-size: 16px; color: var(--ink); font-family: inherit; }
+  #ep-input-row { padding: 10px 12px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-end; }
+  #ep-input {
+    flex: 1; min-width: 0; resize: none; max-height: 120px;
+    background: var(--white); border: 1px solid var(--field-border); border-radius: 20px;
+    padding: 9px 14px; font-size: 16px; line-height: 1.4; color: var(--ink); font-family: inherit;
+    caret-color: var(--blue); scrollbar-width: thin;
+  }
   #ep-input::placeholder { color: #6B7280; }
   #ep-input:focus-visible { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.25); border-radius: 20px; }
-  #ep-send { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); border: none; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s; }
-  #ep-send:hover { background: var(--accent); }
-  #ep-send:disabled { background: #93C5FD; cursor: wait; }
+  #ep-send { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); border: none; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, opacity .15s; }
+  #ep-send:hover:not(:disabled) { background: var(--accent); }
+  #ep-send:disabled { opacity: .45; cursor: default; }
+  #ep-send.busy { cursor: wait; }
 
   #ep-fab {
     position: fixed; bottom: 24px; right: 24px; z-index: 1001;
     width: 56px; height: 56px; border-radius: 50%; background: var(--blue); color: #fff;
     border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
     box-shadow: 0 6px 16px rgba(37,99,235,0.35);
-    transition: background .2s;
+    transition: background .2s, transform .2s cubic-bezier(.16,1,.3,1);
   }
-  #ep-fab:hover { background: var(--accent); }
+  #ep-fab:hover { background: var(--accent); transform: translateY(-2px); }
   #ep-fab[hidden] { display: none; }
 
-  .ep-typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin: 0 2px; animation: ep-blink 1.2s infinite; }
+  .ep-typing { display: inline-flex; align-items: center; gap: 4px; min-height: 21px; }
+  .ep-typing span:not(.sr-only) { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: ep-blink 1.2s infinite; }
   .ep-typing span:nth-child(2) { animation-delay: .2s; }
   .ep-typing span:nth-child(3) { animation-delay: .4s; }
   @keyframes ep-blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 
   @media (max-width: 480px) {
-    #ep-chat-panel { right: 16px; bottom: 16px; }
+    #ep-chat-panel { right: 8px; left: 8px; bottom: 8px; width: auto; height: calc(100dvh - 72px); }
     #ep-fab { right: 16px; bottom: 16px; }
   }
 </style>
@@ -751,14 +768,14 @@
 
 <div id="ep-chat-panel" role="dialog" aria-modal="false" aria-labelledby="ep-title">
   <div class="ep-head">
-    <div class="ep-head-ico" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg>
-    </div>
     <div class="ep-head-text">
       <h2 id="ep-title">EduPredict AI Advisor</h2>
       <p>Knows your academic profile</p>
     </div>
-    <button type="button" class="ep-icon-btn" id="ep-close" aria-label="Close advisor">
+    <button type="button" class="ep-icon-btn" id="ep-new" aria-label="Start a new chat" title="New chat" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
+    <button type="button" class="ep-icon-btn" id="ep-close" aria-label="Close advisor" title="Close">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
@@ -774,8 +791,8 @@
 
   <form id="ep-input-row" novalidate>
     <label for="ep-input" class="sr-only">Message to the advisor</label>
-    <input id="ep-input" type="text" autocomplete="off" placeholder="Ask anything about your results…">
-    <button type="submit" id="ep-send" aria-label="Send">
+    <textarea id="ep-input" rows="1" maxlength="1000" autocomplete="off" placeholder="Ask anything about your results…"></textarea>
+    <button type="submit" id="ep-send" aria-label="Send" disabled>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
   </form>
@@ -784,22 +801,40 @@
 <script>
 (function() {
   const STUDENT_ID = {{ student.id | tojson }};
+  const STORE_KEY = 'ep-chat-' + STUDENT_ID;
+  const GREETING = "Hi! I'm your EduPredict AI Advisor.\n\nI can see your full academic record: grades, attendance and risk status. Ask me anything, like what score you need to pass, why you're at risk, or how to improve your CGPA.";
   const panel = document.getElementById('ep-chat-panel');
   const fab   = document.getElementById('ep-fab');
   const input = document.getElementById('ep-input');
   const send  = document.getElementById('ep-send');
   const msgs  = document.getElementById('ep-chat-msgs');
   const chips = document.getElementById('ep-chips');
-  let history = [];
+  const newBtn = document.getElementById('ep-new');
+  let history = [];   // [{role, content, time}] — what the server sees, minus time
   let loading = false;
+
+  /* ── Persistence (this tab only, so it survives reloads but not sign-out in a new tab) ── */
+  function save() { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(history.slice(-40))); } catch (_) {} }
+  function restore() {
+    try { history = JSON.parse(sessionStorage.getItem(STORE_KEY) || '[]'); } catch (_) { history = []; }
+    if (!Array.isArray(history)) history = [];
+  }
+
+  function render() {
+    msgs.innerHTML = '';
+    epAppend('ai', GREETING, { time: null });
+    history.forEach(m => epAppend(m.role === 'user' ? 'usr' : 'ai', m.content, { time: m.time }));
+    chips.hidden = history.length > 0;
+    newBtn.hidden = history.length === 0;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
 
   function openPanel() {
     panel.classList.add('open');
     fab.hidden = true;
     fab.setAttribute('aria-expanded', 'true');
-    if (history.length === 0 && !msgs.children.length) {
-      epAppend('ai', "Hi! I'm your EduPredict AI Advisor.\n\nI can see your full academic record: grades, attendance and risk status. Ask me anything, like what score you need to pass, why you're at risk, or how to improve your CGPA.");
-    }
+    if (!msgs.children.length) render();
+    msgs.scrollTop = msgs.scrollHeight;
     input.focus();
   }
   function closePanel() {
@@ -808,11 +843,15 @@
     fab.setAttribute('aria-expanded', 'false');
     fab.focus();
   }
-  // Kept for any external callers of the old API
   window.epToggle = () => panel.classList.contains('open') ? closePanel() : openPanel();
 
   fab.addEventListener('click', openPanel);
   document.getElementById('ep-close').addEventListener('click', closePanel);
+  newBtn.addEventListener('click', () => {
+    if (loading) return;
+    history = []; save(); render();
+    input.focus();
+  });
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closePanel(); } });
   chips.addEventListener('click', e => {
     const b = e.target.closest('.ep-chip');
@@ -822,75 +861,149 @@
   });
   document.getElementById('ep-input-row').addEventListener('submit', e => { e.preventDefault(); epSend(); });
 
-  async function epSend() {
-    if (loading) return;
-    const msg = input.value.trim();
-    if (!msg) { input.focus(); return; }
-    input.value = '';
-    chips.hidden = true;
+  /* ── Auto-growing input: Enter sends, Shift+Enter adds a line ── */
+  function sizeInput() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight + 2, 120) + 'px';
+    send.disabled = loading || !input.value.trim();
+  }
+  input.addEventListener('input', sizeInput);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); epSend(); }
+  });
 
-    epAppend('usr', msg);
-    history.push({ role: 'user', content: msg });
+  async function epSend(retryText) {
+    if (loading) return;
+    const msg = (typeof retryText === 'string' ? retryText : input.value).trim();
+    if (!msg) { input.focus(); return; }
+    if (typeof retryText !== 'string') { input.value = ''; }
+    chips.hidden = true;
+    newBtn.hidden = false;
+
+    const time = Date.now();
+    if (typeof retryText !== 'string') epAppend('usr', msg, { time });
+    const priorHistory = history.map(({ role, content }) => ({ role, content })).slice(-10);
+    history.push({ role: 'user', content: msg, time });
+    save();
 
     loading = true;
-    send.disabled = true;
+    sizeInput();
+    send.classList.add('busy');
     const typingEl = document.createElement('div');
     typingEl.className = 'ep-msg ai';
-    typingEl.innerHTML = '<div class="ep-bubble ep-typing" role="status"><span></span><span></span><span></span><span class="sr-only">Advisor is typing</span></div>';
+    typingEl.innerHTML = '<div class="ep-bubble"><span class="ep-typing" role="status"><span></span><span></span><span></span><span class="sr-only">Advisor is typing</span></span></div>';
     msgs.appendChild(typingEl);
-    epScroll();
+    msgs.scrollTop = msgs.scrollHeight;
 
+    let failure = null;
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ student_id: STUDENT_ID, message: msg, history: history.slice(0, -1).slice(-10) })
+        body: JSON.stringify({ student_id: STUDENT_ID, message: msg, history: priorHistory })
       });
       let data = {};
       try { data = await res.json(); } catch (_) { /* non-JSON error page */ }
-      typingEl.remove();
       if (!res.ok || !data.reply) {
-        const why = (res.status === 401 || res.status === 403)
+        failure = (res.status === 401 || res.status === 403)
           ? 'Your session has ended. Sign in again to keep chatting.'
           : (data.error || `The advisor couldn't answer right now (error ${res.status}). Try again in a moment.`);
-        epAppend('ai', why, true);
-        history.pop();
       } else {
-        epAppend('ai', data.reply);
-        history.push({ role: 'assistant', content: data.reply });
+        typingEl.remove();
+        const t = Date.now();
+        history.push({ role: 'assistant', content: data.reply, time: t });
+        save();
+        epAppend('ai', data.reply, { time: t, scroll: 'start' });
       }
     } catch (e) {
-      typingEl.remove();
-      epAppend('ai', "Couldn't reach the advisor. Check your connection and try again.", true);
-      history.pop();
-    } finally {
-      loading = false;
-      send.disabled = false;
-      input.focus();
+      failure = "Couldn't reach the advisor. Check your connection and try again.";
     }
+    if (failure) {
+      typingEl.remove();
+      history.pop(); save();   // the failed question is not part of the conversation the model sees
+      const canRetry = !/session has ended/.test(failure);
+      epAppend('ai', failure, { error: true, retry: canRetry ? msg : null });
+    }
+    loading = false;
+    send.classList.remove('busy');
+    sizeInput();
+    input.focus();
   }
   window.epSend = epSend;
 
-  function epAppend(role, text, isError) {
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function epAppend(role, text, opts = {}) {
     const div = document.createElement('div');
-    div.className = 'ep-msg ' + role + (isError ? ' err' : '');
-    div.innerHTML = '<div class="ep-bubble">' + escHtml(text) + '</div><div class="ep-time">' + (role === 'ai' ? 'EduPredict AI' : 'You') + ' &middot; ' + now + '</div>';
+    div.className = 'ep-msg ' + role + (opts.error ? ' err' : '');
+    const bubble = document.createElement('div');
+    bubble.className = 'ep-bubble';
+    bubble.innerHTML = role === 'ai' ? renderMd(text) : esc(text).replace(/\n/g, '<br>');
+    div.appendChild(bubble);
+    if (opts.time) {
+      const t = document.createElement('time');
+      t.className = 'ep-time';
+      const d = new Date(opts.time);
+      t.dateTime = d.toISOString();
+      t.textContent = (role === 'ai' ? 'EduPredict AI' : 'You') + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      div.appendChild(t);
+    }
+    if (opts.retry) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ep-retry';
+      b.textContent = 'Try again';
+      b.addEventListener('click', () => { div.remove(); epSend(opts.retry); });
+      div.appendChild(b);
+    }
     msgs.appendChild(div);
-    epScroll();
+    // Long replies: show their first line rather than jumping past them
+    if (opts.scroll === 'start' && div.offsetHeight > msgs.clientHeight - 32) {
+      msgs.scrollTop = div.offsetTop - msgs.offsetTop - 12;
+    } else {
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    return div;
   }
 
-  function epScroll() { msgs.scrollTop = msgs.scrollHeight; }
-
-  function escHtml(str) {
-    return String(str)
-      .replace(/&/g,'&amp;')
-      .replace(/</g,'&lt;')
-      .replace(/>/g,'&gt;')
-      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g,'<em>$1</em>')
-      .replace(/\n/g,'<br>');
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+  function inline(s) {
+    return s
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<em>$2</em>');
+  }
+  /* Small, escape-first Markdown: paragraphs, headings, numbered and bulleted lists, bold, italic, code */
+  function renderMd(text) {
+    const lines = esc(String(text).replace(/\r\n?/g, '\n')).split('\n');
+    const out = [];
+    let list = null, para = [];
+    const flushPara = () => { if (para.length) { out.push('<p>' + inline(para.join('<br>')) + '</p>'); para = []; } };
+    const flushList = () => { if (list) { out.push('<' + list.type + '>' + list.items.map(i => '<li>' + inline(i) + '</li>').join('') + '</' + list.type + '>'); list = null; } };
+    for (const raw of lines) {
+      const line = raw.trim();
+      let m;
+      if (!line) { flushPara(); flushList(); continue; }
+      if ((m = line.match(/^(\d+)[.)]\s+(.*)$/))) {
+        flushPara();
+        if (!list || list.type !== 'ol') { flushList(); list = { type: 'ol', items: [] }; }
+        list.items.push(m[2]); continue;
+      }
+      if ((m = line.match(/^[-*•]\s+(.*)$/))) {
+        flushPara();
+        if (!list || list.type !== 'ul') { flushList(); list = { type: 'ul', items: [] }; }
+        list.items.push(m[1]); continue;
+      }
+      if ((m = line.match(/^#{1,6}\s+(.*)$/))) { flushPara(); flushList(); out.push('<p><strong>' + inline(m[1]) + '</strong></p>'); continue; }
+      if (list) { list.items[list.items.length - 1] += ' ' + line; continue; }   // wrapped list line
+      para.push(line);
+    }
+    flushPara(); flushList();
+    return out.join('');
+  }
+
+  restore();
+  if (history.length) newBtn.hidden = false;
 })();
 </script>
 
