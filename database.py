@@ -1,19 +1,3 @@
-"""
-EduPredict — database.py
-════════════════════════════════════════════════════════════════════
-SQLAlchemy models for EduPredict.
-This file defines database tables ONLY — no Flask routes here.
-
-Tables:
-  students          — student profile and demographics
-  assessments       — per-subject per-semester marks, grades, GPA points
-  attendance_records— per-subject per-semester absences + barring status
-  predictions       — ML model output (risk label, probability, CGPA)
-  live_predictions  — web form submissions logged in real-time
-  interventions     — follow-up actions/notes logged by lecturers and admins
-  admin_users       — bcrypt-hashed admin credentials
-════════════════════════════════════════════════════════════════════
-"""
 
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt      import Bcrypt
@@ -21,6 +5,15 @@ from datetime          import datetime
 
 db     = SQLAlchemy()
 bcrypt = Bcrypt()
+
+
+def normalize_database_url(url: str) -> str:
+    """Point PostgreSQL URLs (e.g. Neon's postgresql://...) at the psycopg 3 driver."""
+    url = url.strip()
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
 
 
 

@@ -1,5 +1,6 @@
 Flask
 Flask-SQLAlchemy
+psycopg[binary]
 Flask-Bcrypt
 python-dotenv
 pandas

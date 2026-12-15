@@ -2,8 +2,9 @@
 EduPredict — app.py
 ════════════════════════════════════════════════════════════════════
 Supports two database backends via DATABASE_URL in .env:
-  SQLite  (local/FYP)   → sqlite:///edupredict.db
-  MySQL   (production)  → mysql+pymysql://user:pass@host/edupredict
+  SQLite      (local)       → sqlite:///edupredict.db  (stored in instance/)
+  PostgreSQL  (Neon, prod)  → postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require
+To move existing SQLite data into PostgreSQL, run copy_sqlite_to_postgres.py once.
 
 Run locally:  python app.py
 Deploy:       set .env variables on your hosting panel
@@ -15,7 +16,8 @@ from functools import wraps
 from dotenv    import load_dotenv
 from database  import (db, bcrypt, Student, Prediction, LivePrediction,
                        AdminUser, Assessment, AttendanceRecord,
-                       Lecturer, ClassSection, RiskNotification, Intervention)
+                       Lecturer, ClassSection, RiskNotification, Intervention,
+                       normalize_database_url)
 import joblib
 import pandas  as pd
 import os
@@ -66,8 +68,8 @@ def inject_current_year():
 
 #  Config
 app.secret_key = os.environ.get("SECRET_KEY", "edupredict-2025-s3cr3t-k3y-do-not-share")
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
-    "DATABASE_URL", "sqlite:///edupredict.db")
+app.config["SQLALCHEMY_DATABASE_URI"] = normalize_database_url(
+    os.environ.get("DATABASE_URL") or "sqlite:///edupredict.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 280,
