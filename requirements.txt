@@ -8,6 +8,6 @@ scikit-learn
 xgboost
 joblib
 matplotlib
-google-generativeai
+google-genai
 weasyprint
 gunicorn

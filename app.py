@@ -43,16 +43,17 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
 if GEMINI_API_KEY:
     try:
-        import google.generativeai as genai
-        genai.configure(api_key=GEMINI_API_KEY)
+        from google import genai
+        from google.genai import types as genai_types
+        gemini_client = genai.Client(api_key=GEMINI_API_KEY)
         GEMINI_ENABLED = True
         print(f"  [OK] Gemini AI configured (model: {GEMINI_MODEL}, key: ...{GEMINI_API_KEY[-6:]})")
     except Exception as e:
-        genai = None
+        gemini_client = None
         GEMINI_ENABLED = False
         print(f"  [WARN] Gemini import failed: {e}")
 else:
-    genai = None
+    gemini_client = None
     GEMINI_ENABLED = False
     print("  [WARN] GEMINI_API_KEY not found in .env - AI chat disabled.")
 
@@ -1292,20 +1293,19 @@ YOUR BEHAVIOUR:
         if not GEMINI_ENABLED:
             return jsonify({"error": "AI chat is not configured. Add GEMINI_API_KEY to your .env file."}), 503
 
-        model_ai = genai.GenerativeModel(
-            model_name=GEMINI_MODEL,
-            system_instruction=system_prompt
-        )
-
         # Convert history to Gemini format (uses "model" instead of "assistant")
         gemini_history = []
         for msg in history[-10:]:
             gemini_history.append({
                 "role": "user" if msg["role"] == "user" else "model",
-                "parts": [msg["content"]]
+                "parts": [{"text": msg["content"]}]
             })
 
-        chat_session = model_ai.start_chat(history=gemini_history)
+        chat_session = gemini_client.chats.create(
+            model=GEMINI_MODEL,
+            config=genai_types.GenerateContentConfig(system_instruction=system_prompt),
+            history=gemini_history,
+        )
         response = chat_session.send_message(user_message)
         return jsonify({"reply": response.text})
 
