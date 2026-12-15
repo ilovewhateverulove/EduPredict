@@ -48,9 +48,6 @@ main{flex:1;padding:32px;max-width:860px;margin:0 auto;width:100%}
 .page-hd{margin-bottom:24px;animation:fadeUp .4s cubic-bezier(.22,1,.36,1) both}
 h1{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.2;margin-bottom:6px;color:var(--ink);text-wrap:balance}
 .page-sub{font-size:14px;color:var(--muted);line-height:1.65;max-width:72ch;text-wrap:pretty}
-.model-badge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-bottom:14px;
-  padding:5px 14px;border-radius:999px;font-size:12px;font-weight:600;
-  background:var(--accent-lt);border:1px solid var(--accent-border);color:var(--accent)}
 
 /* Section titles */
 .fcard h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 14px;display:flex;align-items:center;gap:10px;line-height:1.3}
@@ -139,7 +136,6 @@ legend{padding:0}
   border:1px solid var(--border2);border-radius:10px;
   font-family:var(--sans);font-size:15px;font-weight:600;color:var(--ink2);cursor:pointer;transition:color .2s,border-color .2s,background-color .2s}
 .btn-reset:hover{color:var(--ink);background:var(--snow)}
-.submit-note{font-size:13px;color:var(--muted)}
 .undo-bar{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:10px;
   background:var(--ink);color:var(--white);font-size:14px;font-weight:600}
 .undo-bar[hidden]{display:none}
@@ -195,7 +191,6 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
 <main>
 
   <div class="page-hd">
-    <div class="model-badge"><span aria-hidden="true">&#9670;</span> <span>Semester 3 → Semester 4 Prediction Model</span></div>
     <h1>Predict Semester 4 Risk</h1>
     <p class="page-sub">
       Enter a student's <strong>current Semester 3</strong> data.
@@ -418,11 +413,7 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
     <div class="submit-row">
       <button type="submit" class="btn-submit"><span aria-hidden="true">&#9670;</span> Predict Semester 4 Risk</button>
       <button type="button" class="btn-reset" id="clearFormBtn">Clear form</button>
-      <span role="status"><span class="undo-bar" id="clearUndo" hidden>Form cleared. <button type="button" class="undo-btn" id="undoClearBtn">Undo</button></span></span>
-      <span class="submit-note">
-        Sem 3 model &bull; Logged to admin live feed
-      </span>
-    </div>
+      <span role="status"><span class="undo-bar" id="clearUndo" hidden>Form cleared. <button type="button" class="undo-btn" id="undoClearBtn">Undo</button></span></span>    </div>
 
   </form>
 </main>
