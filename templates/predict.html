@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduPredict — Predict Semester 4 Risk</title>
+<title>Predict Next Semester Risk | EduPredict</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@600&display=swap" rel="stylesheet">
@@ -39,7 +39,7 @@ nav :where(a):focus-visible{outline-color:var(--white)}
 nav{height:56px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;
   background:var(--brand);border-bottom:1px solid var(--brand-edge);position:sticky;top:4px;z-index:200;box-shadow:var(--shadow-sm)}
 .logo{font-weight:800;font-size:17px;color:var(--white);display:flex;align-items:center;gap:8px;text-decoration:none;border-radius:6px}
-.logo-mark{width:24px;height:24px;background:linear-gradient(135deg,var(--violet),var(--blue));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--white)}
+.logo-mark{height:26px;width:auto;display:block;flex-shrink:0}
 .nav-link{font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none;min-height:36px;padding:6px 13px;
   border:1px solid var(--border2);border-radius:7px;transition:color .15s,border-color .15s,background-color .15s;background:var(--white);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .nav-link:hover{color:var(--ink);border-color:var(--border2);background:var(--snow)}
@@ -175,7 +175,7 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
 <div class="page">
 
 <nav aria-label="Main">
-  <a href="/" class="logo"><span class="logo-mark" aria-hidden="true">&#9670;</span>EduPredict</a>
+  <a href="/" class="logo">{% include "_logo_mark.html" %}EduPredict</a>
   <div style="display:flex;gap:8px">
     {% if session.get('admin_logged_in') %}
       <a href="/admin" class="nav-link"><span aria-hidden="true">&#8592;</span> Admin dashboard</a>

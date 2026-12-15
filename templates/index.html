@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduPredict — Student Performance Analytics</title>
+<title>Log in to the site | EduPredict</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Lora:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 /* NAV */
 nav{height:64px;padding:0 48px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--brand);border-bottom:1px solid var(--brand-edge);position:sticky;top:4px;z-index:100;box-shadow:var(--shadow-sm)}
 .logo{font-weight:800;font-size:20px;color:var(--white);display:flex;align-items:center;gap:10px;text-decoration:none;letter-spacing:-0.3px;border-radius:8px;flex-shrink:0}
-.logo-mark{width:32px;height:32px;background:linear-gradient(135deg,var(--violet),var(--blue));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--white);box-shadow:0 2px 6px rgba(11,30,61,0.35)}
+.logo-mark{height:30px;width:auto;display:block;flex-shrink:0}
 .nav-right{display:flex;align-items:center;gap:8px}
 .nav-link{display:inline-flex;align-items:center;min-height:36px;padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;border:1.5px solid;white-space:nowrap;transition:background-color .18s,border-color .18s,color .18s}
 .nl-admin{background:var(--white);border-color:var(--border2);color:var(--ink2)}
@@ -99,7 +99,7 @@ footer{text-align:center;padding:20px;font-size:12px;color:var(--muted);border-t
 @media(max-width:600px){
   nav{height:56px;padding-left:16px;padding-right:16px}
   .logo{font-size:18px;gap:8px}
-  .logo-mark{width:28px;height:28px;font-size:12px}
+  .logo-mark{height:26px}
   .nav-right{gap:6px}
   .nav-link{padding:7px 12px;min-height:40px}
   /* "Login" stays in the accessible name, hidden visually so the links fit beside the logo */
@@ -123,7 +123,7 @@ footer{text-align:center;padding:20px;font-size:12px;color:var(--muted);border-t
 
 <div class="page">
   <nav aria-label="Main">
-    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true">◆</span>EduPredict</a>
+    <a href="/" class="logo">{% include "_logo_mark.html" %}EduPredict</a>
     <div class="nav-right">
       <a href="/lecturer/login" class="nav-link nl-admin">Lecturer<span class="nav-long">&nbsp;Login</span></a>
       <a href="/admin/login" class="nav-link nl-admin">Admin<span class="nav-long">&nbsp;Login</span></a>

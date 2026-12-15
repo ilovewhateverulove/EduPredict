@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduPredict — Student {{ student.id }}</title>
+<title>{{ student.name or ('Student ' ~ student.id) }} Dashboard | EduPredict</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -80,7 +80,7 @@
     font-weight: 800; font-size: 1.0625rem; color: var(--white);
     display: flex; align-items: center; gap: 8px; text-decoration: none; flex-shrink: 0;
   }
-  .logo-mark { width: 24px; height: 24px; background: linear-gradient(135deg, var(--violet), var(--blue)); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--white); }
+  .logo-mark{height:26px;width:auto;display:block;flex-shrink:0}
   .topbar-divider { width: 1px; height: 18px; background: rgba(255,255,255,0.3); }
   .topbar-label { font-size: var(--fs-meta); font-weight: 500; color: rgba(255,255,255,0.8); }
   .topbar-id { font-size: var(--fs-small); font-weight: 700; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -288,7 +288,7 @@
 <!-- ── Topbar ── -->
 <header class="topbar">
   <div class="topbar-left">
-    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true">&#9670;</span>EduPredict</a>
+    <a href="/" class="logo">{% include "_logo_mark.html" %}EduPredict</a>
     <div class="topbar-divider" aria-hidden="true"></div>
     <span class="topbar-label">Student</span>
     <span class="topbar-id num">#{{ student.id }}</span>
