@@ -283,6 +283,18 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .topbar :where(a,button,select):focus-visible{outline-color:#FFFFFF}
 .search-input:focus-visible,.m-field :where(input,select,textarea):focus-visible,.m-input-sm:focus-visible,.upload-panel :where(input,select):focus-visible,.admin-form input:focus-visible{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,58,237,0.18)}
 :where(.btn-action,.btn-modal-submit,.btn-modal-danger,.btn-modal-cancel):disabled{opacity:.6;cursor:progress;transform:none;box-shadow:none}
+.pw-label-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pw-link{background:none;border:none;padding:0;margin-bottom:5px;font-size:var(--fs-meta);font-weight:600;color:var(--violet);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.pw-link:hover{color:var(--blue)}
+.pw-wrap{display:flex;gap:6px}
+.pw-wrap input{flex:1;min-width:0}
+.pw-icon{flex:none;padding:0 11px;border:1px solid var(--border);border-radius:7px;background:var(--white);font-size:var(--fs-meta);font-weight:600;color:var(--ink2);cursor:pointer;transition:all .15s}
+.pw-icon:hover{border-color:var(--border2);color:var(--ink)}
+.pw-hint{font-size:var(--fs-meta);color:var(--muted);margin-top:5px;min-height:1.2em}
+.pw-hint.ok{color:var(--low)}
+.pw-hint.bad{color:var(--high)}
+.pw-note{font-size:var(--fs-small);color:var(--muted);margin-top:16px;text-wrap:pretty}
+:where(.pw-link,.pw-icon):focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .inline-msg.info{display:block;background:var(--info-lt);border:1px solid var(--info-border);color:var(--blue)}
 .link-btn{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--violet);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .chart-err{margin-top:8px;font-size:var(--fs-small);color:var(--high)}
@@ -550,6 +562,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <button class="flt-btn iv-flt" onclick="setIvFilter('all',this)">All</button>
         </div>
       </div>
+      <div id="ivMsg" class="inline-msg" role="alert"></div>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Student</th><th>Risk</th><th>Action</th><th>Notes</th><th>Follow-up</th><th>Status</th><th>Logged by</th></tr></thead>
@@ -730,6 +743,59 @@ tr:hover td{background:rgba(124,58,237,0.02)}
   </div>
 </div>
 
+{% if not is_lecturer %}
+<div id="pwModal" class="modal-backdrop">
+  <form class="modal-box" style="max-width:440px" role="dialog" aria-modal="true" aria-labelledby="pwModalTitle" aria-describedby="pwModalSub" onsubmit="submitPasswordReset(event)" novalidate>
+    <div class="modal-stripe"></div>
+    <div class="modal-head">
+      <div><div class="modal-title" id="pwModalTitle">Reset password</div><div class="modal-sub" id="pwModalSub"></div></div>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closePwModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="pwModalError" class="m-feedback m-err" role="alert"></div>
+      <div class="m-field" style="margin-bottom:14px">
+        <div class="pw-label-row"><label for="pw_new">New password</label><button type="button" class="pw-link" onclick="generatePassword()">Generate strong password</button></div>
+        <div class="pw-wrap">
+          <input id="pw_new" type="password" minlength="8" autocomplete="new-password" aria-describedby="pwHint" oninput="checkPwFields()">
+          <button type="button" class="pw-icon" id="pwToggle" aria-label="Show password" aria-pressed="false" onclick="togglePwVisible()">Show</button>
+          <button type="button" class="pw-icon" id="pwCopy" aria-label="Copy password" onclick="copyPassword()">Copy</button>
+        </div>
+        <div class="pw-hint" id="pwHint">At least 8 characters.</div>
+      </div>
+      <div class="m-field">
+        <label for="pw_confirm">Confirm new password</label>
+        <input id="pw_confirm" type="password" minlength="8" autocomplete="new-password" aria-describedby="pwMatch" oninput="checkPwFields()">
+        <div class="pw-hint" id="pwMatch" aria-live="polite"></div>
+      </div>
+      <p class="pw-note">The lecturer's current password stops working straight away. Share the new one with them privately.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-modal-cancel" onclick="closePwModal()">Cancel</button>
+      <button type="submit" class="btn-modal-submit" id="pwSubmitBtn" disabled>Reset password</button>
+    </div>
+  </form>
+</div>
+
+<div id="deactModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:420px" role="alertdialog" aria-modal="true" aria-labelledby="deactModalTitle" aria-describedby="deactModalBody">
+    <div class="modal-stripe" style="background:linear-gradient(90deg,var(--high),var(--rose))"></div>
+    <div class="modal-head">
+      <div><div class="modal-title" id="deactModalTitle" style="color:var(--high)">Deactivate lecturer</div><div class="modal-sub">You can activate the account again at any time.</div></div>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closeDeactModal()">×</button>
+    </div>
+    <div class="modal-body" id="deactModalBody">
+      <p style="color:var(--muted);text-wrap:pretty">Deactivate <strong id="deactName" style="color:var(--ink)"></strong>? They will be signed out and will not be able to log in.</p>
+      <p id="deactImpact" style="color:var(--muted);text-wrap:pretty;margin-top:10px"></p>
+      <div id="deactModalError" class="m-feedback m-err" role="alert" style="margin-top:14px"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-modal-cancel" onclick="closeDeactModal()">Cancel</button>
+      <button type="button" class="btn-modal-danger" onclick="confirmDeactivate()" id="deactConfirmBtn">Deactivate</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <script>
 Chart.defaults.color='#6B7280';Chart.defaults.font.family='Plus Jakarta Sans';
 const GRID='rgba(0,0,0,0.05)';const TICK='#6B7280';
@@ -882,7 +948,7 @@ function setNav(open){
 function toggleNav(){setNav(!document.body.classList.contains('nav-open'));}
 function closeNav(){if(document.body.classList.contains('nav-open')){setNav(false);document.getElementById('navToggle').focus();}}
 // Modals: move focus in on open, keep Tab inside, Escape closes, focus returns to the opener
-const MODAL_CLOSE={addModal:()=>closeAddModal(),ivModal:()=>closeIvModal(),deleteModal:()=>closeDeleteModal()};
+const MODAL_CLOSE={addModal:()=>closeAddModal(),ivModal:()=>closeIvModal(),deleteModal:()=>closeDeleteModal(),pwModal:()=>closePwModal(),deactModal:()=>closeDeactModal()};
 let _modalOpener=null;
 function openModal(id,focusSel){const m=document.getElementById(id);if(!m.classList.contains('open'))_modalOpener=document.activeElement;m.classList.add('open');
   requestAnimationFrame(()=>{const f=(focusSel&&m.querySelector(focusSel))||m.querySelector('input:not([type=hidden]):not([readonly]):not(:disabled),select,textarea');(f||m.querySelector('.modal-close')).focus();});}
@@ -941,10 +1007,17 @@ async function loadInterventions(){
 loadInterventions();
 
 async function updateIvStatus(id,status){
-  const data=await postJSON(`/api/interventions/${id}`,{status});
-  if(!data.success){alert(data.error);}
-  loadInterventions();
-  if(document.getElementById('ivModal').classList.contains('open'))loadIvHistory();
+  const inModal=document.getElementById('ivModal').classList.contains('open');
+  const fail=text=>{   // show the error where the admin is looking
+    if(inModal){const e=document.getElementById('ivModalError');e.textContent=text;e.style.display='block';}
+    else{const m=document.getElementById('ivMsg');m.className='inline-msg err';m.textContent=text;}};
+  document.getElementById('ivMsg').className='inline-msg';
+  if(inModal)document.getElementById('ivModalError').style.display='none';
+  try{const data=await postJSON(`/api/interventions/${id}`,{status});
+    if(!data.success)fail(`Status not changed: ${data.error}`);}
+  catch(e){fail('Server error. The status was not changed.');}
+  loadInterventions();   // also puts the dropdown back to the saved status after a failure
+  if(inModal)loadIvHistory();
 }
 
 let _ivStudent=null;
@@ -998,9 +1071,11 @@ document.getElementById('ivModal').addEventListener('click',e=>{if(e.target===do
 // LECTURERS & SECTIONS (admin)
 function showMsg(id,ok,text){const el=document.getElementById(id);el.className='inline-msg '+(ok?'ok':'err');el.textContent=text;}
 
+let _lecturers=[];
 async function loadLecturers(){
   let lec,sec;try{[lec,sec]=await Promise.all([fetch('/api/admin/lecturers').then(r=>r.json()),fetch('/api/admin/sections').then(r=>r.json())]);}
   catch(e){failRow('lecturerTbody',8,'loadLecturers');failRow('adminSectionTbody',4,'loadLecturers');return;}
+  _lecturers=lec.lecturers;
   const lt=document.getElementById('lecturerTbody');
   lt.innerHTML=lec.lecturers.length?lec.lecturers.map(l=>`<tr>
     <td style="font-weight:600">${esc(l.full_name)}<div class="iv-meta">since ${l.created_at}</div></td>
@@ -1028,19 +1103,85 @@ document.getElementById('lecturerForm').addEventListener('submit',async e=>{
   catch(err){showMsg('lecturerMsg',false,'Server error.');}
 });
 
-async function resetLecturerPassword(id){
-  const password=prompt('New password for this lecturer (min 8 characters):');
-  if(password===null)return;
-  const data=await postJSON(`/api/admin/lecturers/${id}/password`,{password});
-  showMsg('lecturerMsg',data.success,data.success?data.message:data.error);
+// Reset-password dialog
+let _pwLecturer=null;
+const $pw=id=>document.getElementById(id);
+function resetLecturerPassword(id){
+  _pwLecturer=_lecturers.find(l=>l.id===id)||{id,full_name:'this lecturer',username:''};
+  $pw('pwModalSub').textContent=`For ${_pwLecturer.full_name}`+(_pwLecturer.username?` (${_pwLecturer.username})`:'');
+  $pw('pw_new').value='';$pw('pw_confirm').value='';$pw('pwModalError').style.display='none';
+  setPwVisible(false);checkPwFields();openModal('pwModal','#pw_new');
 }
+function closePwModal(){closeModal('pwModal');_pwLecturer=null;$pw('pw_new').value='';$pw('pw_confirm').value='';}
+function checkPwFields(){
+  const a=$pw('pw_new').value,b=$pw('pw_confirm').value,longEnough=a.length>=8,match=a===b&&b!=='';
+  const hint=$pw('pwHint'),m=$pw('pwMatch');
+  hint.textContent=a&&!longEnough?`At least 8 characters (${8-a.length} more).`:'At least 8 characters.';
+  hint.className='pw-hint'+(a?(longEnough?' ok':' bad'):'');
+  m.textContent=b?(match?'Passwords match.':'Passwords do not match.'):'';
+  m.className='pw-hint'+(b?(match?' ok':' bad'):'');
+  $pw('pw_confirm').setAttribute('aria-invalid',b&&!match?'true':'false');
+  $pw('pwSubmitBtn').disabled=!(longEnough&&match);
+}
+function setPwVisible(show){
+  for(const id of ['pw_new','pw_confirm'])$pw(id).type=show?'text':'password';
+  const t=$pw('pwToggle');t.textContent=show?'Hide':'Show';t.setAttribute('aria-pressed',String(show));t.setAttribute('aria-label',show?'Hide password':'Show password');
+}
+function togglePwVisible(){setPwVisible($pw('pw_new').type==='password');}
+function generatePassword(){
+  // No look-alike characters (0/O, 1/l/I) so it is easy to read out or type
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789',bytes=crypto.getRandomValues(new Uint32Array(12));
+  const pw=Array.from(bytes,n=>chars[n%chars.length]).join('');
+  $pw('pw_new').value=pw;$pw('pw_confirm').value=pw;setPwVisible(true);checkPwFields();$pw('pw_new').focus();
+}
+async function copyPassword(){
+  const v=$pw('pw_new').value,btn=$pw('pwCopy');if(!v)return;
+  try{await navigator.clipboard.writeText(v);btn.textContent='Copied';}catch(e){$pw('pw_new').select();btn.textContent='Press Ctrl+C';}
+  setTimeout(()=>{btn.textContent='Copy';},1800);
+}
+async function submitPasswordReset(e){
+  e.preventDefault();
+  const btn=$pw('pwSubmitBtn'),err=$pw('pwModalError');if(!_pwLecturer||btn.disabled)return;
+  err.style.display='none';btn.disabled=true;btn.textContent='Resetting…';
+  try{const data=await postJSON(`/api/admin/lecturers/${_pwLecturer.id}/password`,{password:$pw('pw_new').value});
+    if(data.success){closePwModal();showMsg('lecturerMsg',true,data.message);}
+    else{err.textContent=data.error;err.style.display='block';}}
+  catch(ex){err.textContent='Server error. The password was not changed.';err.style.display='block';}
+  finally{btn.textContent='Reset password';checkPwFields();}
+}
+document.getElementById('pwModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closePwModal();});
 
 async function setLecturerActive(id,isActive){
-  if(!isActive&&!confirm('Deactivate this lecturer? They will be signed out and unable to log in.'))return;
-  const data=await postJSON(`/api/admin/lecturers/${id}/status`,{is_active:isActive});
-  showMsg('lecturerMsg',data.success,data.success?data.message:data.error);
+  if(!isActive){openDeactModal(id);return;}   // activating is harmless, so it needs no confirmation
+  try{const data=await postJSON(`/api/admin/lecturers/${id}/status`,{is_active:true});
+    showMsg('lecturerMsg',data.success,data.success?data.message:data.error);}
+  catch(e){showMsg('lecturerMsg',false,'Server error.');}
   loadLecturers();
 }
+
+// Deactivate-lecturer confirmation dialog
+let _deactId=null;
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+function openDeactModal(id){
+  _deactId=id;const l=_lecturers.find(x=>x.id===id)||{full_name:'this lecturer',sections:0,students:0};
+  document.getElementById('deactName').textContent=l.full_name;
+  document.getElementById('deactImpact').textContent=l.sections
+    ?`Their ${plural(l.sections,'section')} (${plural(l.students,'student')}) stay assigned to them. To hand them to another lecturer, change "Assigned lecturer" in the sections table below.`
+    :'They have no class sections assigned.';
+  document.getElementById('deactModalError').style.display='none';
+  openModal('deactModal','.btn-modal-cancel');
+}
+function closeDeactModal(){closeModal('deactModal');_deactId=null;}
+async function confirmDeactivate(){
+  if(!_deactId)return;const btn=document.getElementById('deactConfirmBtn'),err=document.getElementById('deactModalError');
+  err.style.display='none';btn.textContent='Deactivating…';btn.disabled=true;
+  try{const data=await postJSON(`/api/admin/lecturers/${_deactId}/status`,{is_active:false});
+    if(data.success){closeDeactModal();showMsg('lecturerMsg',true,data.message);loadLecturers();}
+    else{err.textContent=data.error;err.style.display='block';}}
+  catch(e){err.textContent='Server error. The lecturer was not deactivated.';err.style.display='block';}
+  finally{btn.textContent='Deactivate';btn.disabled=false;}
+}
+document.getElementById('deactModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeDeactModal();});
 
 async function assignSection(sectionId,lecturerId){
   const data=await postJSON(`/api/admin/sections/${sectionId}/assign`,{lecturer_id:lecturerId});

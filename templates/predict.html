@@ -140,6 +140,13 @@ legend{padding:0}
   font-family:var(--sans);font-size:15px;font-weight:600;color:var(--ink2);cursor:pointer;transition:color .2s,border-color .2s,background-color .2s}
 .btn-reset:hover{color:var(--ink);background:var(--snow)}
 .submit-note{font-size:13px;color:var(--muted)}
+.undo-bar{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:10px;
+  background:var(--ink);color:var(--white);font-size:14px;font-weight:600}
+.undo-bar[hidden]{display:none}
+.undo-btn{padding:5px 12px;border:none;border-radius:7px;background:rgba(255,255,255,0.14);
+  font-family:var(--sans);font-size:14px;font-weight:700;color:var(--violet-md);cursor:pointer;transition:background-color .2s}
+.undo-btn:hover{background:rgba(255,255,255,0.24)}
+.undo-btn:focus-visible{outline:2px solid var(--violet-md);outline-offset:2px}
 
 .info-strip{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;
   background:var(--white);border:1px solid rgba(37,99,235,0.16);
@@ -411,6 +418,7 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
     <div class="submit-row">
       <button type="submit" class="btn-submit"><span aria-hidden="true">&#9670;</span> Predict Semester 4 Risk</button>
       <button type="button" class="btn-reset" id="clearFormBtn">Clear form</button>
+      <span role="status"><span class="undo-bar" id="clearUndo" hidden>Form cleared. <button type="button" class="undo-btn" id="undoClearBtn">Undo</button></span></span>
       <span class="submit-note">
         Sem 3 model &bull; Logged to admin live feed
       </span>
@@ -498,15 +506,27 @@ form.addEventListener('input', e => {
 
 // form.reset() would restore the values the server rendered after a submission,
 // so clear every field explicitly
+// Clearing happens at once; an Undo bar keeps the old values for a few seconds instead of asking first
+const clearFields = () => [...form.elements].filter(el => el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type !== 'hidden'));
+const undoBar = document.getElementById('clearUndo');
+let undoSnapshot = null, undoTimer = null;
+function hideUndo(){ clearTimeout(undoTimer); undoBar.hidden = true; undoSnapshot = null; }
 document.getElementById('clearFormBtn').addEventListener('click', () => {
-  if (!confirm('Clear all fields?')) return;
-  [...form.elements].forEach(el => {
-    if (el.tagName === 'SELECT') el.selectedIndex = 0;
-    else if (el.tagName === 'INPUT') el.value = '';
-  });
+  const fields = clearFields();
+  if (!fields.some(el => el.tagName === 'INPUT' ? el.value !== '' : el.selectedIndex !== 0)) return;   // nothing to clear
+  undoSnapshot = fields.map(el => [el, el.value]);
+  fields.forEach(el => { if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
   refreshAll();
-  const first = document.getElementById('gender'); if (first) first.focus();
+  undoBar.hidden = false;
+  clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000);
+  document.getElementById('undoClearBtn').focus();
 });
+document.getElementById('undoClearBtn').addEventListener('click', () => {
+  if (undoSnapshot) undoSnapshot.forEach(([el, v]) => { el.value = v; });
+  hideUndo(); refreshAll();
+  document.getElementById('clearFormBtn').focus();
+});
+form.addEventListener('input', () => { if (!undoBar.hidden) hideUndo(); });   // once they type again, the old values are gone
 
 // Init previews if form was re-submitted with values
 refreshAll();
