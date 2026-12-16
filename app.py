@@ -55,7 +55,12 @@ def inject_current_year():
     return {"current_year": date.today().year}
 
 
-app.secret_key = os.environ.get("SECRET_KEY", "edupredict-2025-s3cr3t-k3y-do-not-share")
+SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    raise RuntimeError(
+        "SECRET_KEY is not set. Add it to .env or the host's environment, e.g. "
+        "SECRET_KEY=<output of: python -c \"import secrets; print(secrets.token_hex(32))\">")
+app.secret_key = SECRET_KEY
 app.config["SQLALCHEMY_DATABASE_URI"] = normalize_database_url(
     os.environ.get("DATABASE_URL") or "sqlite:///edupredict.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -64,8 +69,15 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
 }
 
-ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "edupredict123")
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
+
+# Earlier versions shipped this password in the source code, so it is public
+LEGACY_ADMIN_PASSWORD = "edupredict123"
+if len(ADMIN_PASSWORD) < 8 or ADMIN_PASSWORD == LEGACY_ADMIN_PASSWORD:
+    raise RuntimeError(
+        "ADMIN_PASSWORD must be set to a private password of at least 8 characters "
+        "(not the old default). Add it to .env or the host's environment.")
 
 DEMO_STUDENT_PASSWORD = os.environ.get("DEMO_STUDENT_PASSWORD", "").strip()
 
@@ -296,11 +308,15 @@ def init_db():
     with app.app_context():
         db.create_all()
         ensure_schema_columns()
-        if not AdminUser.query.filter_by(username=ADMIN_USERNAME).first():
+        admin = AdminUser.query.filter_by(username=ADMIN_USERNAME).first()
+        if not admin:
             admin = AdminUser(username=ADMIN_USERNAME)
             admin.set_password(ADMIN_PASSWORD)
             db.session.add(admin)
             print(f"  Admin '{ADMIN_USERNAME}' created.")
+        elif admin.check_password(LEGACY_ADMIN_PASSWORD):
+            admin.set_password(ADMIN_PASSWORD)
+            print(f"  Admin '{ADMIN_USERNAME}' still had the old default password; reset to ADMIN_PASSWORD.")
         ensure_default_section()
         db.session.flush()
         seed_demo_students_from_predictions()
@@ -416,6 +432,9 @@ def ensure_default_section():
         lecturer.set_password(ADMIN_PASSWORD)
         db.session.add(lecturer)
         db.session.flush()
+    elif lecturer.check_password(LEGACY_ADMIN_PASSWORD):
+        lecturer.set_password(ADMIN_PASSWORD)
+        print(f"  Lecturer '{ADMIN_USERNAME}' still had the old default password; reset to ADMIN_PASSWORD.")
     section = ClassSection.query.filter_by(
         lecturer_id=lecturer.id, section_name="Default Section").first()
   
