@@ -32,12 +32,12 @@
     --header: #381BA0;
     --header-edge: #0B1E3D;
 
-    /* Risk tiers: -ink for text (≥4.5:1 on every surface here), plain for fills */
+    /* Risk tiers*/
     --high: #DC2626;  --high-ink: #B91C1C;  --high-bg: #FDECEC;  --high-line: #F5B5B5;
     --med:  #D97706;  --med-ink:  #9A4A06;  --med-bg:  #FEF3E2;  --med-line:  #F4C98A;
     --low:  #059669;  --low-ink:  #047857;  --low-bg:  #E3F4EC;  --low-line:  #9DD8BE;
 
-    /* Grade scale (text) */
+    /* Grade scale */
     --g-a:  #047857;
     --g-b:  #1D4ED8;
     --g-bm: #0E7490;
@@ -65,7 +65,7 @@
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .num { font-variant-numeric: tabular-nums; }
 
-  /* ── Topbar ── */
+
   .topbar {
     background: var(--header);
     border-bottom: 1px solid var(--header-edge);
@@ -96,7 +96,7 @@
   }
   .back-btn:hover { background: var(--snow); border-color: var(--border2); }
 
-  /* ── Risk banner ── */
+ 
   .risk-banner {
     margin: 24px 32px 0;
     border-radius: var(--radius);
@@ -143,14 +143,14 @@
   .risk-prob-label { font-size: var(--fs-meta); font-weight: 600; color: var(--ink2); }
   .risk-prob-val { font-size: var(--fs-display); font-weight: 800; line-height: 1.1; }
 
-  /* ── Main ── */
+  
   .main { padding: 20px 32px 96px; display: flex; flex-direction: column; gap: 16px; }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
   .card-title { font-size: var(--fs-heading); font-weight: 700; color: var(--ink); line-height: 1.3; }
   .card-sub { font-size: var(--fs-small); color: var(--muted); margin-top: 2px; }
   .sub-title { font-size: var(--fs-small); font-weight: 700; color: var(--ink2); margin-bottom: 8px; }
 
-  /* KPI cards */
+
   .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; list-style: none; }
   .kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
   .kpi-label { font-size: var(--fs-meta); font-weight: 600; color: var(--muted); margin-bottom: 6px; }
@@ -162,12 +162,12 @@
   .kpi-sub { font-size: var(--fs-meta); color: var(--muted); margin-top: 4px; }
   .kpi-sub .flag { color: var(--high-ink); font-weight: 600; }
 
-  /* Charts */
+
   .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .chart-wrap { position: relative; margin-top: 16px; }
   .chart-fail { font-size: var(--fs-small); color: var(--muted); margin-top: 16px; padding: 12px 14px; background: var(--white); border: 1px solid var(--border); border-radius: 8px; }
 
-  /* Assessment */
+ 
   .assess { display: flex; flex-direction: column; gap: 12px; }
   .assess-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .assess-meta { font-size: var(--fs-small); color: var(--muted); margin-top: 2px; }
@@ -208,14 +208,14 @@
   .assess-tbl tr.summary .sem-cgpa { font-size: 1.0625rem; font-weight: 800; }
   .tag-barred { font-size: .6875rem; font-weight: 700; padding: 1px 5px; border-radius: 3px; background: var(--white); border: 1px solid var(--high-line); color: var(--high-ink); margin-left: 4px; }
 
-  /* Tier text: colour only; screen readers get the tier as hidden text */
+  /* Tier text: colour only */
   .t-good { color: var(--low-ink); }
   .t-mid  { color: var(--med-ink); }
   .t-bad  { color: var(--high-ink); }
   .g-a { color: var(--g-a); } .g-b { color: var(--g-b); } .g-bm { color: var(--g-bm); }
   .g-c { color: var(--g-c); } .g-d { color: var(--g-d); } .g-f { color: var(--g-f); }
 
-  /* Bottom row */
+ 
   .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .bottom-row .card-title { margin-bottom: 14px; }
   .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
@@ -245,7 +245,7 @@
   .factor.warn { color: var(--med-ink); }
   .factor.high { color: var(--high-ink); font-weight: 600; }
 
-  /* Entrance: one quiet fade for the page body */
+ 
   @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   .risk-banner, .main { animation: fadeUp .45s cubic-bezier(.16,1,.3,1) both; }
   .main { animation-delay: .05s; }
@@ -285,7 +285,7 @@
 {% macro kpi_att(a) -%}{% if a >= 80 %}ok{% elif a >= 64.3 %}warn{% else %}danger{% endif %}{%- endmacro %}
 {% set classes = student.classes_per_sem or 42 %}
 
-<!-- ── Topbar ── -->
+
 <header class="topbar">
   <div class="topbar-left">
     <a href="/" class="logo">{% include "_logo_mark.html" %}EduPredict</a>
@@ -304,7 +304,7 @@
   </nav>
 </header>
 
-<!-- ── Risk Banner ── -->
+<!-- Risk Banner -->
 {% set risk_class = 'high' if student.risk_level == 'High Risk' else ('medium' if student.risk_level == 'Medium Risk' else 'low') %}
 <section class="risk-banner {{ risk_class }}" aria-labelledby="studentHeading">
   <div class="banner-left">
@@ -337,10 +337,10 @@
   </div>
 </section>
 
-<!-- ── Main Content ── -->
+
 <main class="main">
 
-  <!-- KPI Cards -->
+
   <section aria-labelledby="kpiHeading">
     <h2 class="sr-only" id="kpiHeading">Key figures</h2>
     <ul class="kpi-row">
@@ -374,7 +374,7 @@
     </ul>
   </section>
 
-  <!-- Charts -->
+
   <div class="charts-row">
     <section class="card" aria-labelledby="cgpaChartTitle">
       <h2 class="card-title" id="cgpaChartTitle">CGPA progression</h2>
@@ -394,7 +394,7 @@
     </section>
   </div>
 
-  <!-- Assessment Breakdown -->
+
   <div class="assess">
     {% for sem, sem_label in [('Sem1','Semester 1'),('Sem2','Semester 2'),('Sem3','Semester 3')] %}
     {% set sem_data = student.assessment[sem] %}
@@ -492,7 +492,7 @@
     </p>
   </div>
 
-  <!-- Bottom -->
+
   <div class="bottom-row">
     <section class="card" aria-labelledby="profileHeading">
       <h2 class="card-title" id="profileHeading">Student profile</h2>
@@ -575,7 +575,8 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-/* ── Copy student ID chip ── */
+
+/* Copy student ID chip */
 (() => {
   const chip = document.getElementById('copyIdChip');
   const status = document.getElementById('copyStatus');
@@ -597,7 +598,7 @@
   });
 })();
 
-/* ── Charts ── */
+
 (() => {
   const cgpaTrend  = {{ student.cgpa_trend  | tojson }};
   const assessment = {{ student.assessment  | tojson }};
@@ -640,7 +641,7 @@
           tooltip: { ...tooltip, callbacks: { label: ctx => ctx.datasetIndex === 0 ? ` CGPA: ${ctx.parsed.y.toFixed(2)}` : ' Min. CGPA (2.50)' } }
         },
         scales: {
-          // Start at 2.0, or lower (in 0.5 steps) so a CGPA below 2.0 stays visible
+          
           y: { min: Math.max(0, Math.min(2.0, Math.floor((Math.min(...cgpaTrend.map(d => d.cgpa)) - 0.1) * 2) / 2)),
                max: 4.0, ticks: { color: tickCol, font: { size: 12 }, callback: v => v.toFixed(1) },
                grid: { color: gridCol }, border: { display: false } },
@@ -680,9 +681,7 @@
 })();
 </script>
 
-<!-- ═══════════════════════════════════════════════════════════════
-     EduPredict AI Chat Widget
-     ═══════════════════════════════════════════════════════════════ -->
+<!-- AI Chat Widget -->
 <style>
   #ep-chat-panel {
     display: none; position: fixed; bottom: 24px; right: 24px; z-index: 1001;
@@ -810,10 +809,10 @@
   const msgs  = document.getElementById('ep-chat-msgs');
   const chips = document.getElementById('ep-chips');
   const newBtn = document.getElementById('ep-new');
-  let history = [];   // [{role, content, time}] — what the server sees, minus time
+  let history = [];   
   let loading = false;
 
-  /* ── Persistence (this tab only, so it survives reloads but not sign-out in a new tab) ── */
+  
   function save() { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(history.slice(-40))); } catch (_) {} }
   function restore() {
     try { history = JSON.parse(sessionStorage.getItem(STORE_KEY) || '[]'); } catch (_) { history = []; }
@@ -861,7 +860,7 @@
   });
   document.getElementById('ep-input-row').addEventListener('submit', e => { e.preventDefault(); epSend(); });
 
-  /* ── Auto-growing input: Enter sends, Shift+Enter adds a line ── */
+ 
   function sizeInput() {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight + 2, 120) + 'px';
@@ -955,7 +954,7 @@
       div.appendChild(b);
     }
     msgs.appendChild(div);
-    // Long replies: show their first line rather than jumping past them
+    
     if (opts.scroll === 'start' && div.offsetHeight > msgs.clientHeight - 32) {
       msgs.scrollTop = div.offsetTop - msgs.offsetTop - 12;
     } else {
@@ -973,7 +972,7 @@
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<em>$2</em>');
   }
-  /* Small, escape-first Markdown: paragraphs, headings, numbered and bulleted lists, bold, italic, code */
+
   function renderMd(text) {
     const lines = esc(String(text).replace(/\r\n?/g, '\n')).split('\n');
     const out = [];

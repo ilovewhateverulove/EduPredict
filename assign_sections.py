@@ -1,31 +1,3 @@
-"""
-EduPredict — assign_sections.py
-════════════════════════════════════════════════════════════════════
-Spreads the demo students across class sections shared between the
-lecturers, so the demo looks like a real faculty.
-
-Each section gets a similar mix of High / Medium / Low risk students,
-and the split is the same every time for the same --seed.
-
-Usage:
-  python assign_sections.py --dry-run                 # show the plan only
-  python assign_sections.py                           # 15 lecturers × 4 sections
-  python assign_sections.py --lecturers 10 --per-lecturer 3
-  python assign_sections.py --password "Lecturer@2026"
-
-Missing lecturers are created with made-up names (existing lecturers keep
-their passwords). New lecturers get --password, or a generated one that is
-printed at the end; the admin can reset it from the dashboard.
-
-Students moved:
-  - everyone in "Default Section"
-  - everyone in sections this script made before (they use the global
-    Sem 3 model), so re-running with new numbers rebuilds the split
-Sections a lecturer created by uploading a CSV are never touched.
-
-Works with whichever DATABASE_URL is set in your .env file.
-════════════════════════════════════════════════════════════════════
-"""
 
 import argparse
 import os
@@ -39,7 +11,7 @@ RISK_LEVELS = ("High Risk", "Medium Risk", "Low Risk")
 GLOBAL_MODEL = "model_sem3.pkl"
 DEMO_EMAIL_DOMAIN = "edupredict.test"
 
-# Made-up faculty names for demo lecturers
+
 LECTURER_POOL = [
     ("Dr. Ahmad Faizal bin Hassan", "ahmadfaizal"),
     ("Dr. Siti Rohani binti Ismail", "sitirohani"),
@@ -122,7 +94,7 @@ def main():
         width = len(str(total_sections))
         names = [f"Section {n:0{width}d}" for n in range(1, total_sections + 1)]
 
-        # Group by risk level, shuffle, then deal round-robin so every section gets a similar mix
+        # Group by risk level, shuffle, similar mix
         rng = random.Random(args.seed)
         buckets = {level: [] for level in RISK_LEVELS + (None,)}
         for student, level in rows:

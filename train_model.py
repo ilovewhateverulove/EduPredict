@@ -1,11 +1,5 @@
 """
-EduPredict — train_model.py
-═══════════════════════════════════════════════════════════════════════════
 Semester 4 at-risk prediction using the SLIDING-WINDOW method:
-"two previous semesters → next semester's outcome"
-
-The dataset has no Semester 4, so the model cannot learn Sem 4 directly.
-Instead it learns the general pattern from a step we CAN check:
 
     Train :  Sem 1 + Sem 2 inputs  →  actual Sem 3 outcome  (known)
     Use   :  Sem 2 + Sem 3 inputs  →  predicted Sem 4 outcome
@@ -16,14 +10,14 @@ The label comes ONLY from the target semester, which the model never sees
 as input, so there is no target leakage and the test accuracy is honest.
 
 IIUM Assessment & Attendance Rules:
-  • 14 lectures per subject per semester
+  • 15 lectures per subject per semester include admin
   • Max 5 absences per subject — exceed this = BARRED from final exam
   • Barred students automatically fail that subject (Final Exam = 0)
   • Barring threshold: attendance < 64.3% per subject (9/14 classes)
 
   Subject pass conditions:
-    • Carry Total (Quiz+Assignment) ≥ 24/60 (≥ 40% of carry marks)
-    • Final Exam ≥ 16/40            (≥ 40% of exam marks)
+    • Carry Total (Quiz+Assignment) ≥ 30/60 (≥ 50% of carry marks)
+    • Final Exam ≥ 20/40            (≥ 50% of exam marks)
     • Subject Total ≥ 50/100
 
   Grade & GPA Point table:
@@ -34,14 +28,8 @@ IIUM Assessment & Attendance Rules:
 
 "At risk" in a semester = in that semester the student has
     CGPA < 2.5  OR  attendance < 64.3%  OR  any subject barred
-    OR  2+ subjects failed  OR  total carry < 72/180
+    OR  2+ subjects failed  OR  total carry < 90/180
 
-Outputs:
-  model/model.pkl, model/features.pkl
-  outputs/predictions.csv          (full student records + Sem 4 forecast)
-  outputs/predictions_sliding.csv  (Sem 4 forecast only, read by the dashboard)
-  outputs/feature_importance.png, outputs/confusion_matrix.png
-═══════════════════════════════════════════════════════════════════════════
 """
 
 import os
@@ -125,7 +113,7 @@ print('  EduPredict — Semester 4 At-Risk Prediction (Sliding Window)')
 print('=' * 64)
 
 
-#  STEP 1 — LOAD DATASET
+
 print('\n[1/6] Loading dataset...')
 df = pd.read_excel(DATA_PATH)
 print(f'      {df.shape[0]:,} students × {df.shape[1]} columns loaded')
@@ -134,13 +122,13 @@ print(f'      Attendance    : {df["OverallAttendancePct"].min():.1f}% – {df["O
 barred_any = (df['TotalBarredCount'] > 0).sum()
 print(f'      Ever barred   : {barred_any:,} students ({barred_any/len(df)*100:.1f}%)')
 
-# Fixed category codes, saved so the app can encode new students the same way
+
 categories = {col: sorted(df[col].astype(str).unique()) for col in CAT_COLS}
 for col in CAT_COLS:
     df[col + '_enc'] = df[col].astype(str).map({v: i for i, v in enumerate(categories[col])})
 
 
-#  STEP 2 — BUILD SLIDING WINDOWS
+
 print('\n[2/6] Building sliding windows...')
 X_all   = window(df, 'Sem1', 'Sem2')    # what the model learns from
 y_all   = at_risk(df, 'Sem3')           # the real Sem 3 outcome
@@ -152,7 +140,7 @@ n1 = int(y_all.sum())
 print(f'      Sem 3 outcome: {len(y_all) - n1:,} safe, {n1:,} at risk ({n1 / len(y_all) * 100:.1f}%)')
 
 
-#  STEP 3 — SPLIT
+
 print('\n[3/6] Splitting 70 / 15 / 15 (seed 42)...')
 # Test is held back until final evaluation
 X_temp, X_test, y_temp, y_test = train_test_split(
@@ -164,7 +152,7 @@ print(f'      Validation rows: {len(X_val):,}  (15%)')
 print(f'      Test rows      : {len(X_test):,}  (15%)')
 
 
-#  STEP 4 — TRAIN MODEL
+
 print('\n[4/6] Training XGBoost model...')
 model = XGBClassifier(
     n_estimators=1000, max_depth=4, learning_rate=0.05,
@@ -177,7 +165,7 @@ best_trees = model.best_iteration + 1
 print(f'      Early stopping chose {best_trees} trees')
 
 
-#  STEP 5 — EVALUATE
+
 print('\n[5/6] Evaluating...')
 val_proba = model.predict_proba(X_val)[:, 1]
 val_pred  = (val_proba >= 0.5).astype(int)
@@ -232,7 +220,7 @@ for i, (feat, imp) in enumerate(fi.head(15).items(), 1):
     print(f'    {i:2}. {feat:<38} {bar} {imp:.4f}')
 
 
-#  STEP 6 — SAVE EVERYTHING
+
 print('\n[6/6] Saving outputs...')
 joblib.dump(model, os.path.join(MODEL_DIR, 'model.pkl'))
 joblib.dump({'features': FEATURES, 'categories': categories},
@@ -279,7 +267,7 @@ df['risk_probability'] = sem4_proba.round(4)
 df['prediction_label'] = np.where(sem4_proba >= 0.5, 'At-Risk', 'Safe')
 df['risk_level']       = [risk_level(p) for p in sem4_proba]
 
-# predictions.csv — full student records; Name/Email are for the web app only, never features
+
 output_cols = ['StudentID'] + [c for c in ('FullName', 'Email') if c in df.columns]
 output_cols += ['Age', 'Gender', 'Ethnicity', 'ParentalEducation',
                 'StudyTimeWeekly', 'StudyMethod', 'Tutoring']
@@ -306,7 +294,7 @@ output_cols += [
 df[output_cols].to_csv(os.path.join(OUT_DIR, 'predictions.csv'), index=False)
 print('      ✓ predictions.csv → outputs/')
 
-# predictions_sliding.csv — the Sem 4 forecast the dashboard reads (load_sliding_risk in app.py)
+
 pd.DataFrame({
     'StudentID':             df['StudentID'],
     'Sem3_actual_at_risk':   y_all,

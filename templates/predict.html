@@ -16,12 +16,12 @@
   --violet:#7C3AED;--violet-md:#C4B5FD;--blue:#2563EB;--teal:#0D9488;--emerald:#059669;--amber:#D97706;--rose:#E11D48;
   --accent:#2563EB;--accent-lt:#EFF6FF;--accent-border:#BFDBFE;
 
-  /* Risk colours: fills for surfaces, ink for text (all ≥4.5:1 on white and their tint) */
+ 
   --high:#DC2626;--high-ink:#B91C1C;--high-lt:#FEF2F2;--high-border:#FECACA;
   --med:#D97706;--med-ink:#B45309;--med-lt:#FFFBEB;--med-border:#FDE68A;
   --low:#059669;--low-ink:#047857;--low-lt:#F0FDF4;--low-border:#BBF7D0;
 
-  /* Header, matching the login pages and dashboards */
+
   --brand:#381BA0;--brand-edge:#0B1E3D;
 
   --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -49,7 +49,7 @@ main{flex:1;padding:32px;max-width:860px;margin:0 auto;width:100%}
 h1{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.2;margin-bottom:6px;color:var(--ink);text-wrap:balance}
 .page-sub{font-size:14px;color:var(--muted);line-height:1.65;max-width:72ch;text-wrap:pretty}
 
-/* Section titles */
+
 .fcard h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 14px;display:flex;align-items:center;gap:10px;line-height:1.3}
 .fcard h2::after{content:'';flex:1;height:1px;background:rgba(37,99,235,0.18)}
 
@@ -78,7 +78,7 @@ legend{padding:0}
 
 .group-title{font-size:13px;font-weight:700;color:var(--muted-tint);margin:0 0 10px}
 
-/* Subject block */
+
 .subj-block{background:var(--white);border:1px solid var(--border);
   border-radius:10px;padding:14px 16px;margin-bottom:10px}
 .subj-block:last-child{margin-bottom:0}
@@ -91,7 +91,7 @@ legend{padding:0}
 .subj-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
 .subj-row .abs-field{grid-column:span 2}
 
-/* Calculated values */
+
 .calc{min-height:43px;padding:8px 12px;background:var(--accent-lt);
   border:1.5px solid var(--accent-border);border-radius:9px;
   display:flex;flex-direction:column;justify-content:center;gap:1px}
@@ -104,7 +104,7 @@ legend{padding:0}
 .calc.is-med output{color:var(--med-ink)}
 .calc.is-low output{color:var(--low-ink)}
 
-/* Result */
+
 .result{border-radius:14px;padding:22px 26px;margin-bottom:24px;
   display:flex;align-items:center;justify-content:space-between;
   flex-wrap:wrap;gap:14px;animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both}
@@ -194,10 +194,9 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
     <h1>Predict Semester 4 Risk</h1>
     <p class="page-sub">
       Enter a student's <strong>current Semester 3</strong> data.
-      Carry marks are entered <strong>per subject</strong> — Math, Science, and English each have
+      Carry marks are entered per subjec. Math, Science, and English each have
       their own Quiz, Assignment, and Final Exam marks.
       Attendance and CGPA are calculated automatically.
-      Every submission is logged to the admin Live Feed.
     </p>
   </div>
 
@@ -250,7 +249,7 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
 
   <form method="POST" action="/predict" id="predictForm" aria-label="Student data for prediction">
 
-    <!-- ══ STUDENT PROFILE ══ -->
+    
     <section class="fcard" style="animation-delay:.04s" aria-labelledby="profileTitle">
       <h2 id="profileTitle">Student profile</h2>
       <div class="g2" style="margin-bottom:16px">
@@ -324,9 +323,9 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
       </fieldset>
     </section>
 
-    <!-- ══ PER-SUBJECT MARKS ══ -->
+    <!-- PER-SUBJECT MARKS -->
     <section class="fcard" style="animation-delay:.08s" aria-labelledby="marksTitle">
-      <h2 id="marksTitle">Semester 3 — Per-Subject Carry Marks &amp; Final Exam</h2>
+      <h2 id="marksTitle">Semester 3: Per Subject Carry Marks &amp; Final Exam</h2>
 
       <div class="info-strip" style="margin-top:0;margin-bottom:16px">
         <span class="ico" aria-hidden="true">&#9432;</span>
@@ -384,12 +383,12 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
       {% endfor %}
     </section>
 
-    <!-- ══ ATTENDANCE & CGPA (calculated) ══ -->
+    
     <section class="fcard" style="animation-delay:.12s" aria-labelledby="calcTitle">
-      <h2 id="calcTitle"><span>Semester 3 — Attendance &amp; CGPA</span> <span class="auto-pill">AUTO</span></h2>
+      <h2 id="calcTitle"><span>Semester 3: Attendance &amp; CGPA</span> <span class="auto-pill">AUTO</span></h2>
       <div class="info-strip" style="margin-top:0;margin-bottom:16px">
         <span class="ico" aria-hidden="true">&#9432;</span>
-        <span>Calculated from the subject marks and absences above: attendance = classes attended out of 42,
+        <span>Calculated from the subject marks and absences above. Attendance = classes attended out of 42.
           CGPA = average grade point of the 3 subjects (minimum 1.50). IIUM barring threshold: 64.3%.</span>
       </div>
       <div class="g3">
@@ -409,7 +408,7 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
       <div class="sem-stats" id="sem3_stats" aria-live="polite"></div>
     </section>
 
-    <!-- Submit -->
+
     <div class="submit-row">
       <button type="submit" class="btn-submit"><span aria-hidden="true">&#9670;</span> Predict Semester 4 Risk</button>
       <button type="button" class="btn-reset" id="clearFormBtn">Clear form</button>
@@ -424,7 +423,7 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
 </div>
 
 <script>
-// Status words next to each calculated value, so pass/fail never relies on colour alone
+
 function setCalc(boxId, valId, text, tier, word){
   const box=document.getElementById(boxId), out=document.getElementById(valId);
   box.classList.remove('is-high','is-med','is-low');
@@ -432,7 +431,7 @@ function setCalc(boxId, valId, text, tier, word){
   out.textContent = word ? `${text} · ${word}` : text;
 }
 
-// Live carry total preview
+// Auto carry total preview
 function updateCarry(subj) {
   const quiz = parseFloat(document.getElementById(subj + '_quiz').value) || 0;
   const assn = parseFloat(document.getElementById(subj + '_assn').value) || 0;
@@ -446,12 +445,12 @@ function updateCarry(subj) {
   else              setCalc(subj + '_carry_preview', subj + '_carry_val', label, 'high', 'Below pass mark');
 }
 
-// Attendance & CGPA preview. Mirrors derive_academic_summary() in app.py, which
-// recalculates the same values on submit.
+
 const GP_TABLE = [[80,4],[75,3.67],[70,3.33],[65,3],[60,2.67],[55,2.33],[50,2],[45,1.67],[40,1.33],[35,1],[0,0]];
 function roundHalfEven(x){const f=Math.floor(x),d=x-f;if(Math.abs(d-0.5)<1e-9)return f%2===0?f:f+1;return Math.round(x);}
 function gradePoint(total){const t=roundHalfEven(total);const row=GP_TABLE.find(([lo])=>t>=lo);return row?row[1]:0;}
-// Pass needs 50% of carry (30/60) and of the final (20/40) and no barring; missing either 50% caps the grade at D (1.67)
+
+// Pass needs 50% of carry (30/60) and of the final (20/40) and no barring
 function subjectOutcome(carry,fin,total,isBar){const below=isBar||carry<30||fin<20;const gp=gradePoint(total);return {point:below?Math.min(gp,1.67):gp,passed:!below&&!isBar};}
 function round1(x){return Math.round(x*10)/10;}
 function fieldVal(name){const v=document.querySelector(`[name="${name}"]`).value;return v===''?null:parseFloat(v);}
@@ -495,16 +494,14 @@ form.addEventListener('input', e => {
   updateSummary();
 });
 
-// form.reset() would restore the values the server rendered after a submission,
-// so clear every field explicitly
-// Clearing happens at once; an Undo bar keeps the old values for a few seconds instead of asking first
+
 const clearFields = () => [...form.elements].filter(el => el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type !== 'hidden'));
 const undoBar = document.getElementById('clearUndo');
 let undoSnapshot = null, undoTimer = null;
 function hideUndo(){ clearTimeout(undoTimer); undoBar.hidden = true; undoSnapshot = null; }
 document.getElementById('clearFormBtn').addEventListener('click', () => {
   const fields = clearFields();
-  if (!fields.some(el => el.tagName === 'INPUT' ? el.value !== '' : el.selectedIndex !== 0)) return;   // nothing to clear
+  if (!fields.some(el => el.tagName === 'INPUT' ? el.value !== '' : el.selectedIndex !== 0)) return;   
   undoSnapshot = fields.map(el => [el, el.value]);
   fields.forEach(el => { if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
   refreshAll();
@@ -517,12 +514,12 @@ document.getElementById('undoClearBtn').addEventListener('click', () => {
   hideUndo(); refreshAll();
   document.getElementById('clearFormBtn').focus();
 });
-form.addEventListener('input', () => { if (!undoBar.hidden) hideUndo(); });   // once they type again, the old values are gone
+form.addEventListener('input', () => { if (!undoBar.hidden) hideUndo(); });  
 
-// Init previews if form was re-submitted with values
+
 refreshAll();
 
-// After a submission, take keyboard and screen-reader users to the outcome
+
 const outcome = document.getElementById('predictError') || document.getElementById('predictionResult');
 if (outcome) outcome.focus({preventScroll: true});
 </script>

@@ -1,6 +1,4 @@
 """
-EduPredict — train_model_sem3.py
-═══════════════════════════════════════════════════════════════════════════
 Semester 3 → Semester 4 At-Risk Prediction Model
 
 Unlike train_model.py which uses all 3 semesters of historical data,
@@ -12,21 +10,7 @@ this model ONLY uses Semester 3 data as input. This makes it:
     moment Sem 3 results are published
   • Easier to use — the prediction form only needs one semester of data
 
-Performance vs full model:
-  Full model (3 sems):  ~99%  accuracy  (benefits from 3 sems of trends)
-  This model (Sem3):    ~86%  accuracy  (realistic single-semester signal)
 
-The 86% accuracy is strong for a real-world early warning system and
-is more academically defensible than the near-perfect full model,
-since synthetic data makes the full model artificially inflated.
-
-Outputs:
-  model/model_sem3.pkl      — trained Random Forest model
-  model/features_sem3.pkl   — feature list for the predict route
-  outputs/predictions_sem3.csv
-  outputs/feature_importance_sem3.png
-  outputs/confusion_matrix_sem3.png
-═══════════════════════════════════════════════════════════════════════════
 """
 
 import pandas as pd
@@ -62,12 +46,12 @@ print('  EduPredict — Sem 3 → Sem 4 Prediction Model')
 print('=' * 64)
 
 
-#  STEP 1 — LOAD DATASET
+
 print('\n[1/6] Loading dataset...')
 df = pd.read_excel(DATA_PATH)
 print(f'      {df.shape[0]:,} students × {df.shape[1]} columns loaded')
 
-#  STEP 2 — FEATURE ENGINEERING (Semester 3 only)
+
 print('\n[2/6] Engineering Semester 3 features...')
 
 # Attendance features 
@@ -94,7 +78,7 @@ df['LowCarrySem3']  = (df['Sem3_TotalCarry'] < 72).astype(int)   # < 40% of max 
 df['LowFinalSem3']  = (df['Sem3_TotalFinal'] < 48).astype(int)   # < 40% of max 120
 df['MultiFailSem3'] = (df['Sem3_SubjectsFailed'] >= 2).astype(int)
 
-# Encode categoricals 
+
 CAT_COLS = ['Gender','Ethnicity','ParentalEducation','StudyMethod',
             'Tutoring','Extracurricular','Sports','Music','Volunteering']
 le = LabelEncoder()
@@ -104,11 +88,10 @@ for col in CAT_COLS:
 print(f'      Feature engineering complete')
 
 
-#  STEP 3 — DEFINE AT-RISK LABEL
+
 print('\n[3/6] Defining Semester 4 at-risk label...')
 
-# AvgCGPA needed for label — computed from all 3 sems (this is still the target)
-# The LABEL uses all semesters — only the FEATURES are restricted to Sem 3
+
 df['AvgCGPA'] = df[['Sem1_CGPA', 'Sem2_CGPA', 'Sem3_CGPA']].mean(axis=1)
 
 df['at_risk'] = (
@@ -126,11 +109,11 @@ print(f'      Safe (0):    {counts.get(0,0):,}  ({counts.get(0,0)/total*100:.1f}
 print(f'      At-Risk (1): {counts.get(1,0):,}  ({counts.get(1,0)/total*100:.1f}%)')
 
 
-#  STEP 4 — FEATURE LIST (Sem 3 ONLY)
+
 print('\n[4/6] Preparing Sem 3 feature set...')
 
 FEATURES = [
-    # Attendance (Sem 3) 
+    
     'Sem3_AttendancePct',
     'Sem3_TotalAbsences',
     'Sem3_AbsRate',
@@ -140,15 +123,15 @@ FEATURES = [
     'Sem3_English_Absences',
     'Sem3_NearBarCount',
 
-    # Barring (Sem 3) 
+     
     'Sem3_BarredCount',
     'BarredSem3',
 
-    # CGPA (Sem 3)
+    
     'Sem3_CGPA',
     'LowCGPA_Sem3',
 
-    # Per-subject grade points (Sem 3) 
+    
     'Sem3_Math_GradePoint',
     'Sem3_Science_GradePoint',
     'Sem3_English_GradePoint',
@@ -156,7 +139,7 @@ FEATURES = [
     'Sem3_AvgGradePoint',
     'Sem3_LowSubjectCount',
 
-    # Carry and final marks (Sem 3) 
+    
     'Sem3_TotalCarry',
     'Sem3_TotalFinal',
     'Sem3_TotalMarks',
@@ -169,14 +152,14 @@ FEATURES = [
     'LowCarrySem3',
     'LowFinalSem3',
 
-    # Subject failures (Sem 3) 
+    
     'Sem3_SubjectsFailed',
     'MultiFailSem3',
 
-    # Study behaviour 
+    
     'StudyTimeWeekly',
 
-    # Encoded categoricals
+    
     'Gender_enc',
     'Ethnicity_enc',
     'ParentalEducation_enc',
@@ -208,7 +191,7 @@ print('  This model is designed for real-time Sem 4 prediction')
 print('  using only the most recent semester data available.')
 
 
-#  STEP 5 — TRAIN MODEL
+
 print('\n[5/6] Training XGBoost (Sem 3 only) model...')
 
 model = XGBClassifier(
@@ -222,6 +205,7 @@ model = XGBClassifier(
     random_state          = 42,
     n_jobs                = -1
 )
+
 # Stops adding trees once validation logloss has not improved for 50 rounds
 model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
 best_trees = model.best_iteration + 1
@@ -280,7 +264,7 @@ for i, (feat, imp) in enumerate(fi.head(15).items(), 1):
     print(f'    {i:2}. {feat:<38} {bar} {imp:.4f}')
 
 
-#  STEP 6 — SAVE EVERYTHING
+
 print('\n[6/6] Saving outputs...')
 
 joblib.dump(model,    os.path.join(MODEL_DIR, 'model_sem3.pkl'))

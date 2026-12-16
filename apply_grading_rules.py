@@ -1,30 +1,8 @@
-"""
-EduPredict — apply_grading_rules.py
-════════════════════════════════════════════════════════════════════
-Re-grades data/Student_Performance_Enhanced.xlsx with the app's current
-subject rule (subject_outcome in app.py):
-
-  Pass  = carry ≥ 30/60 AND final ≥ 20/40 AND not barred (> 5 absences)
-  Grade = from the total /100, capped at D when carry or final is below 50%
-
-Updated columns: every Sem*_<Subject>_Grade / _GradePoint / _PassFail,
-Sem*_SubjectsFailed, Sem*_CGPA, TotalSubjectsFailed and AvgCGPA.
-Marks, totals and attendance are not changed.
-
-Usage:
-  python apply_grading_rules.py --dry-run     # show what would change
-  python apply_grading_rules.py               # write the file
-
-Afterwards retrain so the models and predictions.csv follow the new rule:
-  python train_model.py
-  python train_model_sem3.py
-════════════════════════════════════════════════════════════════════
-"""
 
 import argparse
 import os
 
-os.environ["AUTO_INIT_DB"] = "false"     # only the grading helpers are needed, not the database
+os.environ["AUTO_INIT_DB"] = "false"    
 
 import pandas as pd
 from app import subject_outcome, CGPA_FLOOR, MAX_ABSENCES_ALLOWED, SUBJECTS

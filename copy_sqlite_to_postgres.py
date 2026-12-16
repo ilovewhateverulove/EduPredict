@@ -1,21 +1,3 @@
-"""
-EduPredict — copy_sqlite_to_postgres.py
-════════════════════════════════════════════════════════════════════
-One-time copy of the local SQLite database into PostgreSQL (e.g. Neon).
-
-  1. Put your Neon connection string in .env:
-       DATABASE_URL=postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require
-  2. Run:  python copy_sqlite_to_postgres.py
-
-Every table defined in database.py is created in PostgreSQL and filled
-with the rows from instance/edupredict.db, in one transaction: if any
-row fails, nothing is written. ID counters are then moved past the
-copied rows so new records do not collide with old ones.
-
-The target must be empty. Pass --replace to drop and re-create the
-EduPredict tables there first (this deletes what is in them).
-════════════════════════════════════════════════════════════════════
-"""
 
 import argparse
 import os
@@ -72,7 +54,7 @@ def main():
             if table.name not in source_tables:
                 copied[table.name] = 0
                 continue
-            # Only columns the SQLite table actually has; newer ones fall back to their defaults
+            
             existing = {c["name"] for c in inspect(source).get_columns(table.name)}
             cols = [c for c in table.columns if c.name in existing]
             rows = [dict(r._mapping) for r in src.execute(select(*cols))]

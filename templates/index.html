@@ -22,7 +22,7 @@
   --rose:#E11D48;--rose-lt:#FFE4E6;--rose-ink:#BE123C;
   --orange:#EA580C;--orange-lt:#FFEDD5;
 
-  /* Header, matching the staff login pages and dashboards */
+
   --brand:#381BA0;--brand-edge:#0B1E3D;
 
   --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -48,7 +48,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 
 .page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding-top:4px}
 
-/* NAV */
+
 nav{height:64px;padding:0 48px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--brand);border-bottom:1px solid var(--brand-edge);position:sticky;top:4px;z-index:100;box-shadow:var(--shadow-sm)}
 .logo{font-weight:800;font-size:20px;color:var(--white);display:flex;align-items:center;gap:10px;text-decoration:none;letter-spacing:-0.3px;border-radius:8px;flex-shrink:0}
 .logo-mark{height:30px;width:auto;display:block;flex-shrink:0}
@@ -57,7 +57,7 @@ nav{height:64px;padding:0 48px;display:flex;align-items:center;justify-content:s
 .nl-admin{background:var(--white);border-color:var(--border2);color:var(--ink2)}
 .nl-admin:hover{background:var(--snow);border-color:var(--violet);color:var(--violet)}
 
-/* HERO SECTION */
+
 .hero{flex:1;display:flex;align-items:center;justify-content:center;padding:56px 48px 88px}
 .hero-inner{display:grid;grid-template-columns:1fr 440px;gap:80px;align-items:center;max-width:1120px;width:100%}
 
@@ -65,7 +65,7 @@ h1{font-family:var(--serif);font-size:clamp(42px,5vw,70px);font-weight:600;line-
 h1 em{font-style:italic;color:var(--violet)}
 .hero-desc{font-size:17px;line-height:1.7;color:var(--muted);max-width:460px;text-wrap:pretty;animation:fadeUp .6s cubic-bezier(.22,1,.36,1) .14s both}
 
-/* CARD */
+
 .hero-right{animation:fadeUp .6s cubic-bezier(.22,1,.36,1) .18s both}
 .card{background:var(--white);border:1.5px solid var(--border);border-radius:22px;padding:36px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
 .card-stripe{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--violet),var(--blue),var(--teal))}
@@ -102,7 +102,7 @@ footer{text-align:center;padding:20px;font-size:12px;color:var(--muted);border-t
   .logo-mark{height:26px}
   .nav-right{gap:6px}
   .nav-link{padding:7px 12px;min-height:40px}
-  /* "Login" stays in the accessible name, hidden visually so the links fit beside the logo */
+  
   .nav-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .hero{padding:24px 16px 40px;align-items:flex-start}
   .hero-inner{gap:24px}

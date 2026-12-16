@@ -17,7 +17,7 @@ def normalize_database_url(url: str) -> str:
 
 
 
-#  STUDENTS
+
 class Student(db.Model):
     __tablename__ = "students"
 
@@ -105,7 +105,7 @@ class ClassSection(db.Model):
 
 
 
-#  ASSESSMENTS  (per subject per semester)
+
 class Assessment(db.Model):
     __tablename__ = "assessments"
 
@@ -133,7 +133,7 @@ class Assessment(db.Model):
 
 
 
-#  ATTENDANCE  (per subject per semester — IIUM rules)
+
 class AttendanceRecord(db.Model):
     __tablename__ = "attendance_records"
 
@@ -262,7 +262,7 @@ class RiskNotification(db.Model):
 
 
 
-#  INTERVENTIONS  (lecturer/admin follow-up actions on a student)
+
 class Intervention(db.Model):
     __tablename__ = "interventions"
 

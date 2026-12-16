@@ -1,15 +1,3 @@
-"""
-EduPredict — app.py
-════════════════════════════════════════════════════════════════════
-Supports two database backends via DATABASE_URL in .env:
-  SQLite      (local)       → sqlite:///edupredict.db  (stored in instance/)
-  PostgreSQL  (Neon, prod)  → postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require
-To move existing SQLite data into PostgreSQL, run copy_sqlite_to_postgres.py once.
-
-Run locally:  python app.py
-Deploy:       set .env variables on your hosting panel
-════════════════════════════════════════════════════════════════════
-"""
 
 from flask     import Flask, render_template, request, redirect, url_for, jsonify, session, Response, abort
 from functools import wraps
@@ -40,7 +28,7 @@ except Exception:
 
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), override=True)
 
-# Gemini AI — configure once at startup 
+
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
 if GEMINI_API_KEY:
@@ -66,7 +54,7 @@ app = Flask(__name__)
 def inject_current_year():
     return {"current_year": date.today().year}
 
-#  Config
+
 app.secret_key = os.environ.get("SECRET_KEY", "edupredict-2025-s3cr3t-k3y-do-not-share")
 app.config["SQLALCHEMY_DATABASE_URI"] = normalize_database_url(
     os.environ.get("DATABASE_URL") or "sqlite:///edupredict.db")
@@ -78,10 +66,10 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "edupredict123")
-# Shared by all students for the FYP demo. Student login stays off if this is unset.
+
 DEMO_STUDENT_PASSWORD = os.environ.get("DEMO_STUDENT_PASSWORD", "").strip()
 
-# Outgoing email for risk notifications. Emails are only sent when SMTP_HOST and SMTP_FROM are set.
+
 SMTP_HOST     = os.environ.get("SMTP_HOST", "").strip()
 SMTP_PORT     = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
@@ -100,16 +88,15 @@ SECTION_MODEL_DIR = os.path.join(BASE_DIR, "model", "sections")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(SECTION_MODEL_DIR, exist_ok=True)
 
-# Full model (all 3 semesters). Dashboard risk now comes from the sliding-window
-# model's Sem 4 forecast (outputs/predictions_sliding.csv), see load_sliding_risk()
+# Full model (all 3 semesters)
 model        = joblib.load(os.path.join(BASE_DIR, "model", "model.pkl"))
 FEATURES     = joblib.load(os.path.join(BASE_DIR, "model", "features.pkl"))
 
-# Sem3-only model — used by manual prediction form (/predict)
+# Sem3-only model (manual prediction)
 model_sem3   = joblib.load(os.path.join(BASE_DIR, "model", "model_sem3.pkl"))
 FEATURES_SEM3= joblib.load(os.path.join(BASE_DIR, "model", "features_sem3.pkl"))
 
-# Encoding maps 
+
 GENDER_MAP    = {"Male": 1, "Female": 0}
 ETHNICITY_MAP = {"Bumiputera Sabah/Sarawak": 0, "Chinese": 1, "Indian": 2, "Malay": 3}
 EDU_MAP = {
@@ -120,7 +107,7 @@ EDU_MAP = {
 METHOD_MAP = {"Group Study": 0, "Mixed": 1, "Notes": 2, "Online Videos": 3, "Textbook": 4}
 YESNO_MAP  = {"No": 0, "Yes": 1}
 
-# Grade table (matches train_model.py) 
+
 GRADE_TABLE = [
     (80,100,4.00),(75,79,3.67),(70,74,3.33),(65,69,3.00),(60,64,2.67),
     (55,59,2.33),(50,54,2.00),(45,49,1.67),(40,44,1.33),(35,39,1.00),(0,34,0.00),
@@ -163,40 +150,40 @@ def build_predict_features(raw: dict) -> pd.DataFrame:
     abs3  = raw["abs3"]
     cgpa3 = raw["sem3"]
 
-    # Per-subject carry marks (Quiz + Assignment each subject)
+   
     math_quiz  = raw["math_quiz"];  math_assn  = raw["math_assn"]
     sci_quiz   = raw["sci_quiz"];   sci_assn   = raw["sci_assn"]
     eng_quiz   = raw["eng_quiz"];   eng_assn   = raw["eng_assn"]
 
-    math_carry = round(math_quiz + math_assn, 1)   # /60
-    sci_carry  = round(sci_quiz  + sci_assn,  1)   # /60
-    eng_carry  = round(eng_quiz  + eng_assn,  1)   # /60
+    math_carry = round(math_quiz + math_assn, 1)   
+    sci_carry  = round(sci_quiz  + sci_assn,  1)   
+    eng_carry  = round(eng_quiz  + eng_assn,  1)   
 
-    # Per-subject final exam marks
-    math_final = raw["math_final"]   # /40
-    sci_final  = raw["sci_final"]    # /40
-    eng_final  = raw["eng_final"]    # /40
+   
+    math_final = raw["math_final"]   
+    sci_final  = raw["sci_final"]    
+    eng_final  = raw["eng_final"]    
 
-    # Per-subject totals
-    math_total = round(math_carry + math_final, 1)   # /100
-    sci_total  = round(sci_carry  + sci_final,  1)   # /100
-    eng_total  = round(eng_carry  + eng_final,  1)   # /100
+   
+    math_total = round(math_carry + math_final, 1)   
+    sci_total  = round(sci_carry  + sci_final,  1)   
+    eng_total  = round(eng_carry  + eng_final,  1)   
 
-    # Per-subject absences (default: distribute total evenly if not provided)
+ 
     math_abs = raw.get("math_abs3", abs3 / 3)
     sci_abs  = raw.get("sci_abs3",  abs3 / 3)
     eng_abs  = raw.get("eng_abs3",  abs3 / 3)
 
-    # Aggregates
+
     total_carry = round(math_carry + sci_carry + eng_carry, 1)   # /180
     total_final = round(math_final + sci_final + eng_final, 1)   # /120
     total_marks = round(math_total + sci_total + eng_total, 1)   # /300
 
-    # Barring: >5 absences per subject = barred from final
+
     barred_cnt = sum(1 for a in [math_abs, sci_abs, eng_abs] if a > 5)
     near_bar   = sum(1 for a in [math_abs, sci_abs, eng_abs] if a >= 5)
 
-    # Grade points and pass/fail per subject (see subject_outcome for the rule)
+    # Grade points and pass/fail per subject 
     (_, math_gp, math_pass), (_, sci_gp, sci_pass), (_, eng_gp, eng_pass) = (
         subject_outcome(c, f, t, a > 5) for c, f, t, a in [
             (math_carry, math_final, math_total, math_abs),
@@ -304,7 +291,7 @@ def manual_prediction_factors(raw: dict, risk_prob: float) -> list[dict]:
 
 
 
-#  DB INIT
+
 def init_db():
     with app.app_context():
         db.create_all()
@@ -322,7 +309,6 @@ def init_db():
 
 
 
-#  HELPERS
 def get_risk_level(prob: float) -> str:
     if prob >= 0.70:   return "High Risk"
     elif prob >= 0.40: return "Medium Risk"
@@ -432,8 +418,7 @@ def ensure_default_section():
         db.session.flush()
     section = ClassSection.query.filter_by(
         lecturer_id=lecturer.id, section_name="Default Section").first()
-    # Only needed as a home for students without a section (e.g. a fresh demo seed);
-    # once assign_sections.py has split them up it stays deleted
+  
     if not section and Student.query.count() and not Student.query.filter(Student.section_id.is_(None)).first():
         return
     if not section:
@@ -572,8 +557,7 @@ PLACEHOLDER_EMAIL_DOMAIN = "@student.edupredict.test"
 
 
 def backfill_student_contacts():
-    """Copy FullName/Email from predictions.csv onto already-seeded students that have no name yet."""
-    # Placeholder addresses from add_student_contacts.py may be swapped for real ones on a re-run
+    
     needs_fill = db.or_(Student.full_name.is_(None), Student.email.is_(None),
                         Student.email.like(f"%{PLACEHOLDER_EMAIL_DOMAIN}"))
     if not Student.query.filter(needs_fill).first():
@@ -619,7 +603,7 @@ SCHEMA_ADDITIONS = {
         "is_active": "BOOLEAN DEFAULT TRUE",
     },
     "risk_notifications": {
-        # Rows created before email delivery existed were never sent
+       
         "status": "VARCHAR(20) DEFAULT 'not_sent'",
         "sent_at": "TIMESTAMP",
     },
@@ -631,7 +615,7 @@ SCHEMA_ADDITIONS = {
 
 
 def ensure_schema_columns():
-    """Add columns introduced after a table was first created (db.create_all never alters tables)."""
+    
     inspector = inspect(db.engine)
     with db.engine.begin() as conn:
         for table, additions in SCHEMA_ADDITIONS.items():
@@ -749,7 +733,7 @@ _email_lock = threading.Lock()
 
 
 def _send_pending_notifications():
-    # The lock stops two background threads from sending the same row twice
+
     with _email_lock, app.app_context():
         rows = RiskNotification.query.filter_by(status="pending").limit(200).all()
         for row in rows:
@@ -765,7 +749,7 @@ def _send_pending_notifications():
 
 
 def dispatch_pending_notifications():
-    """Send queued risk emails in the background so requests are not held up by SMTP."""
+   
     if EMAIL_ENABLED:
         threading.Thread(target=_send_pending_notifications, daemon=True).start()
 
@@ -904,12 +888,7 @@ def build_student_dict(student: Student, pred: Prediction) -> dict:
 
 
 def build_risk_factors(sem_data: dict, pred) -> list[dict]:
-    """Risk factors for the dashboard summary.
 
-    "high" items use the latest semester only, with the same rules as the
-    sliding-window model's label, so they agree with the next-semester forecast.
-    "history" items flag earlier semesters, which the forecast weighs less.
-    """
     latest = sem_data["Sem3"]
     cgpa = round(float(pred.sem3_cgpa or 0), 2)
     factors = []
@@ -927,7 +906,7 @@ def build_risk_factors(sem_data: dict, pred) -> list[dict]:
     if float(pred.att_trend or 0) < -10:
         factors.append(("high", f"Attendance declining ({round(float(pred.att_trend), 1)}% drop Sem 1→3)"))
 
-    # Earlier semesters: shown for context, not as current risk
+   
     low_cgpa = [f"Sem {n}" for n in (1, 2) if float(getattr(pred, f"sem{n}_cgpa") or 0) < 2.5]
     if low_cgpa:
         factors.append(("history", f"Earlier CGPA below 2.5 in {' and '.join(low_cgpa)}"))
@@ -995,8 +974,7 @@ def admin_login():
     # Students cannot access admin login at all
     if session.get("student_id"):
         return redirect(url_for("home"))
-    # Always show the login form — never auto-redirect based on session
-    # Clear any stale admin session so re-authentication is always required
+
     if request.method == "GET":
         session.pop("admin_logged_in", None)
         session.pop("admin_user", None)
@@ -1204,10 +1182,10 @@ def download_pdf(student_id):
 
 
 
-#  AI CHAT — Gemini-powered advisor
+#  AI CHAT: Gemini-powered advisor
 @app.route("/api/chat", methods=["POST"])
 def chat():
-    # Auth: must be a logged-in student OR admin
+
     if not session.get("student_id") and not session.get("admin_logged_in"):
         return jsonify({"error": "Unauthorized"}), 401
 
@@ -1234,7 +1212,7 @@ def chat():
     if not student:
         return jsonify({"error": "Student not found"}), 404
 
-    # Build student context string
+    
     lines = [
         f"Student ID: {student.student_id}",
         f"Gender: {student.gender or 'N/A'}",
@@ -1279,9 +1257,18 @@ IIUM ACADEMIC RULES:
 - Barring threshold: attendance must stay above 64.3% (at least 9/14 classes attended).
 - At-risk criteria: Avg CGPA < 2.50, OR any subject barred, OR attendance < 64.3%, OR 2+ subjects failed.
 - CGPA per semester = average of 3 subject grade points. Overall = (Sem1+Sem2+Sem3)/3.
-- Grade scale: 80-100=A/4.00, 75-79=A-/3.67, 70-74=B+/3.33, 65-69=B/3.00, 60-64=B-/2.67,
-  55-59=C+/2.33, 50-54=C/2.00, 45-49=D/1.67, 40-44=D-/1.33, 35-39=E/1.00, 0-34=F/0.00.
-- To pass a subject: need at least 24/60 carry AND 16/40 final AND 50/100 total.
+- Grade scale: 80-100=A/4.00, 
+               75-79=A-/3.67, 
+               70-74=B+/3.33, 
+               65-69=B/3.00, 
+               60-64=B-/2.67,
+               55-59=C+/2.33, 
+               50-54=C/2.00, 
+               45-49=D/1.67, 
+               40-44=D-/1.33, 
+               35-39=E/1.00, 
+               0-34=F/0.00.
+- To pass a subject: need at least 30/60 carry AND 20/40 final AND 50/100 total.
 
 YOUR BEHAVIOUR:
 - Be specific: always reference the student's actual scores and subjects by name.
@@ -1295,7 +1282,7 @@ YOUR BEHAVIOUR:
         if not GEMINI_ENABLED:
             return jsonify({"error": "AI chat is not configured. Add GEMINI_API_KEY to your .env file."}), 503
 
-        # Convert history to Gemini format (uses "model" instead of "assistant")
+       
         gemini_history = []
         for msg in history[-10:]:
             gemini_history.append({
@@ -1324,7 +1311,7 @@ YOUR BEHAVIOUR:
 
 
 
-#  ADMIN DASHBOARD
+
 @app.route("/admin")
 @admin_required
 def admin():
@@ -1356,26 +1343,26 @@ def lecturer_dashboard():
 #  ADMIN — ADD / DELETE STUDENT
 def _clean_text(data, key, default=""):
     value = data.get(key)
-    if not _has_value(data, key):   # blank, missing, or NaN from a CSV cell
+    if not _has_value(data, key):   
         return default
     return str(value).strip()
 
 
 def _clean_int(data, key, default=0):
     value = data.get(key)
-    if not _has_value(data, key):   # blank, missing, or NaN from a CSV cell
+    if not _has_value(data, key):   
         return default
     return int(float(value))
 
 
 def _clean_float(data, key, default=0.0):
     value = data.get(key)
-    if not _has_value(data, key):   # blank, missing, or NaN from a CSV cell
+    if not _has_value(data, key):   
         return default
     return float(value)
 
 
-GRADE_LETTERS = ["A", "A-", "B+", "B", "B-", "C+", "C", "D", "D-", "E", "F"]   # one per GRADE_TABLE row
+GRADE_LETTERS = ["A", "A-", "B+", "B", "B-", "C+", "C", "D", "D-", "E", "F"]   
 
 
 def _grade_letter(total):
@@ -1387,8 +1374,6 @@ def _grade_letter(total):
 
 
 #  AUTO-CALCULATED ACADEMIC SUMMARY
-# These formulas reproduce the summary columns of Student_Performance_Enhanced.xlsx exactly,
-# so lecturers only enter quiz/assignment/final marks and absences.
 CLASSES_PER_SUBJECT  = 14
 MAX_ABSENCES_ALLOWED = 5      # the 6th absence bars the student from the final exam
 CGPA_FLOOR           = 1.50   # semester CGPAs in the dataset never go below this
@@ -1423,7 +1408,7 @@ def derive_academic_summary(data) -> dict:
             quiz = _mark(data, f"{prefix}_Quiz")
             assignment = _mark(data, f"{prefix}_Assignment")
             final_exam = 0.0 if barred else _mark(data, f"{prefix}_FinalExam")
-            # Rounded to 1 dp like the dataset, so 8.8 + 20.2 is 29.0 and not 29.000000000000004
+            
             carry_total = round(quiz + assignment, 1)
             total = round(carry_total + final_exam, 1)
             grade, point, passed = subject_outcome(carry_total, final_exam, total, barred)
@@ -1457,7 +1442,7 @@ def derive_academic_summary(data) -> dict:
 
 
 def fill_derived_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Fill a section CSV's CGPA/attendance columns from its marks, so lecturers can leave them blank."""
+    
     df = df.copy()
     for idx, row in df.iterrows():
         summary = derive_academic_summary({str(k).strip(): v for k, v in row.to_dict().items()})["summary"]
@@ -1481,7 +1466,7 @@ def _contact_values(data):
 
 
 def contact_error(data, student_id=None):
-    """Message for an email that is malformed or belongs to another student, else None."""
+  
     _, email = _contact_values(data)
     if not email:
         return None
@@ -1495,7 +1480,7 @@ def contact_error(data, student_id=None):
 
 
 def _apply_contacts(student, data):
-    """Copy name/email onto the student. Bad or duplicate emails from a file are skipped."""
+ 
     name, email = _contact_values(data)
     if name:
         student.full_name = name
@@ -1504,7 +1489,7 @@ def _apply_contacts(student, data):
 
 
 def _sync_student_payload(student, pred, data):
-    is_new = pred.id is None      # captured before any query autoflushes the new row
+    is_new = pred.id is None      
     _apply_contacts(student, data)
     student.age = _clean_int(data, "Age", student.age or 20)
     student.gender = _clean_text(data, "Gender", student.gender or "Male")
@@ -1519,8 +1504,7 @@ def _sync_student_payload(student, pred, data):
     student.music = _clean_text(data, "Music", student.music or "No")
     student.volunteering = _clean_text(data, "Volunteering", student.volunteering or "No")
 
-    # Summary figures come from the marks whenever marks were entered for that semester.
-    # Typed summary values are only used for semesters without marks (e.g. a summary-only CSV).
+
     derived = derive_academic_summary(data)
     summary = derived["summary"]
 
@@ -1763,7 +1747,7 @@ def switch_section(section_id):
     if section.lecturer_id != current_lecturer_id():
         abort(403)
     session["active_section_id"] = section.id
-    # Return to the tab the lecturer was on (e.g. My classes), not always Overview
+   
     tab = request.args.get("tab", "")
     return redirect(url_for("lecturer_dashboard") + (f"#{tab}" if re.fullmatch(r"[a-z]+", tab) else ""))
 
@@ -1819,7 +1803,7 @@ def section_template():
         "Sports": "No", "Music": "No", "Volunteering": "Yes",
         "PredictionLabel": "Safe", "RiskLevel": "Low Risk", "RiskProbability": 0.18,
     })
-    # CGPA and attendance % are worked out from the marks on upload, so they can stay blank
+   
     csv_text = pd.DataFrame([sample], columns=cols).to_csv(index=False)
     return Response(csv_text, mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename=section_sem{sem_depth}_template.csv"})
@@ -2017,9 +2001,9 @@ def api_delete_student(student_id):
 
 
 
-#  INTERVENTIONS — follow-up actions on at-risk students
-INTERVENTION_TYPES    = ["Meeting", "Email / Message", "Phone Call", "Counselling Referral",
-                         "Academic Advising", "Tutoring Referral", "Note"]
+
+INTERVENTION_TYPES    = ["Meeting", "Email / Message", "Counselling Referral",
+                         "Academic Advising", "Tutoring Referral"]
 INTERVENTION_STATUSES = ["Open", "In Progress", "Resolved"]
 
 
@@ -2137,7 +2121,7 @@ def api_interventions():
 
 
 
-#  ADMIN — lecturer accounts and section assignment
+#  ADMIN: lecturer accounts and section assignment
 def _lecturer_summary(lecturer: Lecturer) -> dict:
     section_ids = [s.id for s in lecturer.sections]
     students = at_risk = 0
@@ -2247,7 +2231,7 @@ def api_admin_assign_section(section_id):
 
 
 
-#  JSON API — admin dashboard charts
+
 @app.route("/api/risk-split")
 @login_required
 def api_risk_split():
@@ -2461,7 +2445,7 @@ def api_live_stats():
 
 
 
-#  PREDICT — log to live_predictions table
+
 @app.route("/predict", methods=["GET", "POST"])
 @login_required
 def predict():
@@ -2475,8 +2459,7 @@ def predict():
         f = request.form
         def flt(key, default=0.0): return float(f.get(key, default) or default)
 
-        # Attendance %, total absences and Sem 3 CGPA are worked out from the per-subject
-        # marks with the same formulas as the student records (barred subject → final counts as 0)
+        
         form_keys = {"Math": "math", "Science": "sci", "English": "eng"}
         sem3 = derive_academic_summary({
             f"Sem3_{subject}_{field}": f.get(f"{key}_{suffix}", "")
@@ -2489,7 +2472,7 @@ def predict():
         subj = {key: sem3["subjects"][(3, subject)] for subject, key in form_keys.items()}
 
         raw = {
-            # Attendance & CGPA (calculated)
+            
             "att3":  sem3["summary"]["Sem3_AttendancePct"],
             "abs3":  sem3["summary"]["Sem3_TotalAbsences"],
             "sem3":  sem3["summary"]["Sem3_CGPA"],
@@ -2512,9 +2495,9 @@ def predict():
             "volunteering":    f.get("volunteering",   "No"),
         }
 
-        avg_cgpa = round(raw["sem3"], 4)   # single sem — use Sem3 CGPA as proxy
+        avg_cgpa = round(raw["sem3"], 4)   
 
-        # Build features and run the most specific compatible model.
+       
         input_df     = build_predict_features(raw)
         selected_model = model_sem3
         selected_features = FEATURES_SEM3
@@ -2535,7 +2518,7 @@ def predict():
         result_label = "At-Risk" if prediction == 1 else "Safe"
         risk_factors = manual_prediction_factors(raw, risk_prob)
 
-        # Log to live_predictions table
+        
         db.session.add(LivePrediction(
             attendance=raw["att3"],
             quiz=round((raw["math_quiz"]+raw["sci_quiz"]+raw["eng_quiz"])/3, 1),
@@ -2579,7 +2562,7 @@ def predict():
 
 
 
-#  ENTRY POINT
+
 if os.environ.get("AUTO_INIT_DB", "true").lower() == "true":
     try:
         init_db()

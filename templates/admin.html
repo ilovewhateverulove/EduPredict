@@ -262,7 +262,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .inline-msg.err{display:block;background:var(--high-lt);border:1px solid var(--high-border);color:var(--high)}
 @media (max-width:900px){.admin-form,.m-grid3{grid-template-columns:1fr}}
 
-/* Sidebar: dark slate, active item marked with a bar in the header colour */
+/* Sidebar */
 .sidebar{background:#222D32;border-right:1px solid #1A2226;padding:16px 0}
 .sb-section{color:#8FA6B0;padding:0 18px}
 .sb-link{color:#B8C7CE;border-radius:0;border:none;border-left:3px solid transparent;padding:11px 15px;font-weight:500}
@@ -271,13 +271,13 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .sb-new{margin:8px 12px 0;background:#381BA0;border-color:#381BA0;color:#FFFFFF}
 .sb-new:hover{background:#4A2BC2;border-color:#4A2BC2}
 
-/* Header colour, matching the student login page */
+/* Header */
 .topbar{background:#381ba0;border-bottom:1px solid #0B1E3D;backdrop-filter:none}
 .topbar .logo{color:#FFFFFF}
 .tb-sep{background:rgba(255,255,255,0.3)}
 .tb-tag{color:rgba(255,255,255,0.75)}
 
-/* ── States: focus, disabled, load failures ── */
+/* States: focus, disabled, load failures */
 :where(a,button,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .sidebar :where(a,button):focus-visible{outline-color:#C4B5FD;outline-offset:-2px}
 .topbar :where(a,button,select):focus-visible{outline-color:#FFFFFF}
@@ -301,7 +301,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .section-card .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media (prefers-reduced-motion:reduce){.kpi,.chart-card{animation:none}.btn-modal-submit:hover{transform:none}}
 
-/* ── Responsive: navigation drawer + narrow-screen layout ── */
+/* Responsive: navigation drawer + narrow-screen layout */
 .nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;border:none;border-radius:8px;background:transparent;color:#FFFFFF;cursor:pointer}
 .nav-toggle:hover{background:rgba(255,255,255,0.12)}
 .nav-toggle:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
@@ -408,7 +408,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
   <!-- MAIN -->
   <main class="main">
 
-    <!-- ═══ OVERVIEW ═══ -->
+    <!-- OVERVIEW -->
     <div id="sec-overview" class="section active">
       <div class="page-hd">
         <div class="page-title">Overview</div>
@@ -462,7 +462,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
       </div>
     </div>
 
-    <!-- ═══ ACADEMIC TRENDS ═══ -->
+    <!-- ACADEMIC TRENDS -->
     <div id="sec-academic" class="section">
       <div class="page-hd"><div class="page-title">Academic Trends</div><div class="page-sub">CGPA progression, attendance impact, and study behaviour</div></div>
       <div class="grid-2">
@@ -475,7 +475,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
       </div>
     </div>
 
-    <!-- ═══ DEMOGRAPHICS ═══ -->
+    <!-- DEMOGRAPHICS -->
     <div id="sec-demographics" class="section">
       <div class="page-hd"><div class="page-title">Demographics</div><div class="page-sub">Breakdown of student population by background</div></div>
       <div class="grid-2">
@@ -484,7 +484,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
       </div>
     </div>
 
-    <!-- ═══ STUDENTS TABLE ═══ -->
+    <!-- STUDENTS TABLE -->
     {% if is_lecturer %}
     <div id="sec-classes" class="section">
       <div class="page-hd">
@@ -553,7 +553,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 
     {% endif %}
 
-    <!-- ═══ INTERVENTIONS ═══ -->
+    <!-- INTERVENTIONS -->
     <div id="sec-interventions" class="section">
       <div class="tbl-head-row">
         <div><div class="page-title">Interventions</div><div class="page-sub">Follow-up actions logged for {% if is_lecturer %}students in your sections{% else %}all students{% endif %}. Overdue follow-ups are shown in red.</div></div>
@@ -572,7 +572,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     </div>
 
     {% if not is_lecturer %}
-    <!-- ═══ LECTURERS (admin) ═══ -->
+    <!-- LECTURERS (admin) -->
     <div id="sec-lecturers" class="section">
       <div class="page-hd"><div class="page-title">Lecturers &amp; Sections</div><div class="page-sub">Create lecturer accounts, reset passwords, deactivate accounts, and assign class sections.</div></div>
       <div class="chart-card cc-v" style="margin-bottom:14px">
@@ -601,7 +601,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     </div>
     {% endif %}
 
-    <!-- ═══ LIVE FEED ═══ -->
+    <!-- LIVE FEED -->
     <div id="sec-live" class="section">
       <div class="page-hd"><div class="page-title">Live Predictions</div><div class="page-sub">Real-time log of predictions {% if is_lecturer %}you have run{% else %}run by all staff{% endif %}. Auto-refreshes every 30 seconds.</div></div>
       <div class="kpi-row kpi-row-4" style="margin-bottom:16px">
@@ -845,7 +845,7 @@ function mkLine(id,labels,data,color,xT,yT,vl){const ctx=document.getElementById
       scales:{y:{title:AXT(yT),min:2.0,max:4.0,ticks:{color:TICK,font:{size:11},callback:v=>v.toFixed(2)},grid:{color:GRID},border:{display:false}},
               x:{title:AXT(xT),ticks:{color:TICK,font:{size:12,weight:'600'}},grid:{display:false},border:{display:false}}}}});}
 
-// Shown when a request fails, so a list never sits on "Loading…" forever
+// Shown when a request fails
 function failRow(tbodyId,cols,retry){const el=document.getElementById(tbodyId);if(el)el.innerHTML=`<tr><td colspan="${cols}" class="tbl-empty">Couldn't load this list. <button type="button" class="link-btn" onclick="${retry}()">Try again</button></td></tr>`;}
 function failBox(id,retry){const el=document.getElementById(id);if(el)el.innerHTML=`<div class="tbl-empty">Couldn't load this. <button type="button" class="link-btn" onclick="${retry}()">Try again</button></div>`;}
 function chartFail(ids){ids.forEach(id=>{const c=document.getElementById(id),card=c&&c.closest('.chart-card');if(card&&!card.querySelector('.chart-err'))c.style.display='none';card.querySelector('.card-hd').insertAdjacentHTML('beforeend','<div class="chart-err" role="status">Couldn\'t load this chart. Refresh the page to try again.</div>');});}
@@ -894,7 +894,7 @@ function rBadge(l){if(l==='High Risk')return`<span class="badge bh">High</span>`
 function pBadge(p){return p==='At-Risk'?`<span class="badge br">At-Risk</span>`:`<span class="badge bs">Safe</span>`;}
 function probCell(prob){const c=prob>=70?'#DC2626':prob>=40?'#D97706':'#059669';return`<div class="prob-cell"><div class="prob-bar"><div class="prob-fill" style="width:${prob}%;background:${c}"></div></div><span class="prob-txt">${prob}%</span></div>`;}
 
-// Refresh whichever student list this dashboard has (admin table or lecturer section)
+
 function reloadStudentViews(){
   if(document.getElementById('studentTbody'))loadStudents();
   if(document.getElementById('sectionCards'))loadSections();
@@ -947,7 +947,7 @@ function setNav(open){
 }
 function toggleNav(){setNav(!document.body.classList.contains('nav-open'));}
 function closeNav(){if(document.body.classList.contains('nav-open')){setNav(false);document.getElementById('navToggle').focus();}}
-// Modals: move focus in on open, keep Tab inside, Escape closes, focus returns to the opener
+
 const MODAL_CLOSE={addModal:()=>closeAddModal(),ivModal:()=>closeIvModal(),deleteModal:()=>closeDeleteModal(),pwModal:()=>closePwModal(),deactModal:()=>closeDeactModal()};
 let _modalOpener=null;
 function openModal(id,focusSel){const m=document.getElementById(id);if(!m.classList.contains('open'))_modalOpener=document.activeElement;m.classList.add('open');
@@ -1129,7 +1129,7 @@ function setPwVisible(show){
 }
 function togglePwVisible(){setPwVisible($pw('pw_new').type==='password');}
 function generatePassword(){
-  // No look-alike characters (0/O, 1/l/I) so it is easy to read out or type
+  // No look-alike characters, easy to read out or type
   const chars='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789',bytes=crypto.getRandomValues(new Uint32Array(12));
   const pw=Array.from(bytes,n=>chars[n%chars.length]).join('');
   $pw('pw_new').value=pw;$pw('pw_confirm').value=pw;setPwVisible(true);checkPwFields();$pw('pw_new').focus();
@@ -1254,12 +1254,12 @@ function clearStudentForm(){Object.values(STUDENT_FIELD_MAP).forEach(id=>{const 
 function collectStudentPayload(){const p={};Object.entries(STUDENT_FIELD_MAP).forEach(([k,id])=>{const el=document.getElementById(id);if(el&&el.value!==''&&!el.readOnly)p[k]=el.value;});return p;}
 function fillStudentForm(student){Object.entries(STUDENT_FIELD_MAP).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.value=student[k]??'';});recomputeSummary();}
 
-// Live preview of the auto-calculated summary. Mirrors derive_academic_summary() in app.py,
-// which recalculates everything again on save.
+
 const GP_TABLE=[[80,4],[75,3.67],[70,3.33],[65,3],[60,2.67],[55,2.33],[50,2],[45,1.67],[40,1.33],[35,1],[0,0]];
 function roundHalfEven(x){const f=Math.floor(x),d=x-f;if(Math.abs(d-0.5)<1e-9)return f%2===0?f:f+1;return Math.round(x);}
 function gradePoint(total){const t=roundHalfEven(total);const row=GP_TABLE.find(([lo])=>t>=lo);return row?row[1]:0;}
-// Pass needs 50% of carry (30/60) and of the final (20/40) and no barring; missing either 50% caps the grade at D (1.67)
+
+// Pass needs 50% of carry (30/60) and of the final (20/40) and no barring
 function subjectOutcome(carry,fin,total,isBar){const below=isBar||carry<30||fin<20;const gp=gradePoint(total);return {point:below?Math.min(gp,1.67):gp,passed:!below&&!isBar};}
 function round1(x){return Math.round(x*10)/10;}
 function round2(x){return Math.round(x*100)/100;}
@@ -1343,7 +1343,7 @@ async function confirmDelete(){
 document.getElementById('addModal').addEventListener('click',e=>{if(e.target===document.getElementById('addModal'))closeAddModal();});
 document.getElementById('deleteModal').addEventListener('click',e=>{if(e.target===document.getElementById('deleteModal'))closeDeleteModal();});
 
-// Reopen the tab named in the URL (#classes etc.) after a section switch or refresh
+
 (function(){
   const name=location.hash.slice(1);
   const btn=name&&document.querySelector(`.sb-link[onclick*="showSection('${name}'"]`);

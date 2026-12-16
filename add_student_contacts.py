@@ -1,27 +1,3 @@
-"""
-EduPredict — add_student_contacts.py
-════════════════════════════════════════════════════════════════════
-Adds made-up FullName and Email columns to the demo dataset so the
-web app can show student names and send risk-alert emails.
-
-Names follow each student's Gender and Ethnicity. The same StudentID
-always gets the same name, so re-running is safe.
-
-Usage:
-  python add_student_contacts.py
-      → emails like aisyah.1001@student.edupredict.test (never delivered)
-
-  python add_student_contacts.py --email yourname@gmail.com
-      → emails like yourname+1001@gmail.com (all arrive in your inbox,
-        handy for demoing risk alerts)
-
-Updates:
-  data/Student_Performance_Enhanced.xlsx
-  outputs/predictions.csv
-
-FullName and Email are never used as model features.
-════════════════════════════════════════════════════════════════════
-"""
 
 import argparse
 import os
