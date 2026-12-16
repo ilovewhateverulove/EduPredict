@@ -10,7 +10,7 @@ The label comes ONLY from the target semester, which the model never sees
 as input, so there is no target leakage and the test accuracy is honest.
 
 IIUM Assessment & Attendance Rules:
-  • 15 lectures per subject per semester include admin
+  • 14 lectures per subject per semester
   • Max 5 absences per subject — exceed this = BARRED from final exam
   • Barred students automatically fail that subject (Final Exam = 0)
   • Barring threshold: attendance < 64.3% per subject (9/14 classes)
@@ -28,7 +28,7 @@ IIUM Assessment & Attendance Rules:
 
 "At risk" in a semester = in that semester the student has
     CGPA < 2.5  OR  attendance < 64.3%  OR  any subject barred
-    OR  2+ subjects failed  OR  total carry < 90/180
+    OR  2+ subjects failed  OR  total carry < 72/180
 
 """
 
