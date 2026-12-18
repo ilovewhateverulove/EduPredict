@@ -69,6 +69,47 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
 }
 
+# Session cookie: not sent on cross-site POSTs, not readable by JS, HTTPS-only on Render
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
+    "SESSION_COOKIE_SECURE", "true" if os.environ.get("RENDER") else "false").lower() == "true"
+
+
+#  CSRF PROTECTION
+CSRF_SESSION_KEY = "_csrf_token"
+CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def csrf_token():
+    token = session.get(CSRF_SESSION_KEY)
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session[CSRF_SESSION_KEY] = token
+    return token
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": csrf_token}
+
+
+@app.before_request
+def csrf_protect():
+    # Every state-changing request must carry the session's token, as a form
+    # field (HTML forms) or an X-CSRFToken header (fetch calls)
+    if request.method in CSRF_SAFE_METHODS:
+        return None
+    expected = session.get(CSRF_SESSION_KEY)
+    sent = request.headers.get("X-CSRFToken") or request.form.get("csrf_token")
+    if expected and sent and secrets.compare_digest(str(sent), str(expected)):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"success": False,
+                        "error": "Your session has expired. Reload the page and try again."}), 400
+    # HTML form: send the user back to a fresh copy of the form
+    return redirect(request.path)
+
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
 

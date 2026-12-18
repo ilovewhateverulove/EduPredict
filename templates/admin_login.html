@@ -125,6 +125,7 @@ footer a:hover{color:#6D28D9}
         {% if error %}<div class="error-box" id="loginError" role="alert"><span aria-hidden="true">⚠</span><span>{{ error }}</span></div>{% endif %}
 
         <form method="POST" action="{% if is_lecturer %}/lecturer/login{% else %}/admin/login{% endif %}" aria-labelledby="signInTitle">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="field">
             <label for="username">Username</label>
             <input type="text" id="username" name="username" placeholder="Enter username" value="{{ request.form.username or '' }}"
