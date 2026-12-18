@@ -334,7 +334,7 @@ print(f'    Low Risk    : {rl.get("Low Risk",    0):,}')
 
 print('\n' + '=' * 64)
 print('  Model comparison summary:')
-print(f'    Full model (3 sems) : ~99% accuracy  — use for batch analysis')
+print(f'    Full model (3 sems) : ~78% accuracy  — use for batch analysis')
 print(f'    Sem3 model (1 sem)  : {acc*100:.1f}% accuracy  — use for real-time prediction')
 print('=' * 64)
 print('\n  Run python app.py to use this model in the web system.\n')
