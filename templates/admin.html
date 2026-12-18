@@ -662,8 +662,9 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         {% endfor %}
       </div>
       <div class="m-sect">Academic Summary</div>
-      <div class="m-hint">Fields marked <span class="auto-tag">AUTO</span> are calculated from the subject marks and absences below. A semester left completely blank is skipped.</div>
+      <div class="m-hint">Fields marked <span class="auto-tag">AUTO</span> are calculated from the subject marks and absences below. A semester left completely blank is skipped. Fields marked <span class="auto-tag">MODEL</span> are set by the prediction model when you save.</div>
       {% set auto_fields = ['add_sem1_cgpa','add_sem2_cgpa','add_sem3_cgpa','add_avg_cgpa','add_sem1_att','add_sem2_att','add_sem3_att','add_overall_att','add_att_trend','add_sem1_barred','add_sem2_barred','add_sem3_barred','add_total_barred','add_total_failed'] %}
+      {% set model_fields = ['add_risk_probability','add_prediction_label','add_risk_level'] %}
       <div class="m-grid4">
         {% for label, fid, placeholder, opts in [
           ('Sem 1 CGPA','add_sem1_cgpa','0.00',[]),('Sem 2 CGPA','add_sem2_cgpa','0.00',[]),('Sem 3 CGPA','add_sem3_cgpa','0.00',[]),('Average CGPA','add_avg_cgpa','0.00',[]),
@@ -672,8 +673,9 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           ('Total Barred','add_total_barred','0',[]),('Total Failed','add_total_failed','0',[]),('Risk Probability %','add_risk_probability','0',[]),
           ('Prediction','add_prediction_label','Select',['Safe','At-Risk']),('Risk Level','add_risk_level','Select',['Low Risk','Medium Risk','High Risk']),
         ] %}
-        <div class="m-field"><label for="{{ fid }}">{{ label }}{% if fid in auto_fields %}<span class="auto-tag">AUTO</span>{% endif %}</label>
-          {% if opts %}<select id="{{ fid }}"><option value="">— {{ placeholder }} —</option>{% for o in opts %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
+        <div class="m-field"><label for="{{ fid }}">{{ label }}{% if fid in auto_fields %}<span class="auto-tag">AUTO</span>{% elif fid in model_fields %}<span class="auto-tag">MODEL</span>{% endif %}</label>
+          {% if fid in model_fields %}<input id="{{ fid }}" type="text" readonly tabindex="-1" placeholder="Set on save">
+          {% elif opts %}<select id="{{ fid }}"><option value="">— {{ placeholder }} —</option>{% for o in opts %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
           {% elif fid in auto_fields %}<input id="{{ fid }}" type="number" readonly tabindex="-1" placeholder="—">
           {% else %}<input id="{{ fid }}" type="number" step="0.01" min="0" placeholder="{{ placeholder }}">{% endif %}
         </div>

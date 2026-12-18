@@ -141,9 +141,11 @@ SECTION_MODEL_DIR = os.path.join(BASE_DIR, "model", "sections")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(SECTION_MODEL_DIR, exist_ok=True)
 
-# Full model (all 3 semesters)
+# Sliding-window model (train_model.py): two consecutive semesters -> next semester's risk
 model        = joblib.load(os.path.join(BASE_DIR, "model", "model.pkl"))
-FEATURES     = joblib.load(os.path.join(BASE_DIR, "model", "features.pkl"))
+_sliding_meta = joblib.load(os.path.join(BASE_DIR, "model", "features.pkl"))
+FEATURES           = _sliding_meta["features"]
+FEATURE_CATEGORIES = _sliding_meta["categories"]
 
 # Sem3-only model (manual prediction)
 model_sem3   = joblib.load(os.path.join(BASE_DIR, "model", "model_sem3.pkl"))
@@ -1447,6 +1449,89 @@ def fill_derived_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+#  MODEL SCORING FOR STORED STUDENTS
+FORM_SUBJECT_KEYS = {"Math": "math", "Science": "sci", "English": "eng"}
+PROFILE_COLUMNS   = {"Gender": "gender", "Ethnicity": "ethnicity", "ParentalEducation": "parental_education",
+                     "StudyMethod": "study_method", "Tutoring": "tutoring", "Extracurricular": "extracurricular",
+                     "Sports": "sports", "Music": "music", "Volunteering": "volunteering"}
+
+
+def semester_raw(derived, sem) -> dict:
+    """One semester's results in the shape build_predict_features (the single-semester model) takes."""
+    summary = derived["summary"]
+    raw = {"att3": summary[f"Sem{sem}_AttendancePct"],
+           "abs3": summary[f"Sem{sem}_TotalAbsences"],
+           "sem3": summary[f"Sem{sem}_CGPA"]}
+    for subject, key in FORM_SUBJECT_KEYS.items():
+        result = derived["subjects"][(sem, subject)]
+        raw.update({f"{key}_quiz": result["quiz"], f"{key}_assn": result["assignment"],
+                    f"{key}_final": result["final_exam"], f"{key}_abs3": result["absences"]})
+    return raw
+
+
+def _window_semester(derived, sem) -> dict:
+    """One semester's columns as train_model.py builds them for the sliding window."""
+    summary = derived["summary"]
+    results = {s: derived["subjects"][(sem, s)] for s in SUBJECTS}
+    stats = {
+        "AttendancePct":  summary[f"Sem{sem}_AttendancePct"],
+        "TotalAbsences":  summary[f"Sem{sem}_TotalAbsences"],
+        "BarredCount":    summary[f"Sem{sem}_BarredSubjects"],
+        "CGPA":           summary[f"Sem{sem}_CGPA"],
+        "TotalCarry":     round(sum(r["carry_total"] for r in results.values()), 1),
+        "TotalFinal":     round(sum(r["final_exam"] for r in results.values()), 1),
+        "TotalMarks":     round(sum(r["total"] for r in results.values()), 1),
+        "SubjectsFailed": summary[f"Sem{sem}_SubjectsFailed"],
+    }
+    for subject, r in results.items():
+        stats.update({f"{subject}_Absences": r["absences"], f"{subject}_CarryTotal": r["carry_total"],
+                      f"{subject}_FinalExam": r["final_exam"], f"{subject}_GradePoint": r["grade_point"]})
+    points = [r["grade_point"] for r in results.values()]
+    stats["MinGradePoint"] = min(points)
+    stats["LowSubjectCount"] = sum(1 for p in points if p < 2.0)
+    # Same rule train_model.py uses for "at risk in this semester"
+    stats["AtRisk"] = int(stats["CGPA"] < 2.5 or stats["AttendancePct"] < 64.3 or stats["BarredCount"] > 0
+                          or stats["SubjectsFailed"] >= 2 or stats["TotalCarry"] < 72)
+    return stats
+
+
+def sliding_window_features(student, derived, prev, last) -> pd.DataFrame:
+    p, l = _window_semester(derived, prev), _window_semester(derived, last)
+    row = {**{f"Prev_{k}": v for k, v in p.items()}, **{f"Last_{k}": v for k, v in l.items()}}
+    for col in ("AttendancePct", "CGPA", "TotalCarry", "TotalFinal", "SubjectsFailed"):
+        row[f"Delta_{col}"] = l[col] - p[col]
+    row["Window_AvgCGPA"] = (p["CGPA"] + l["CGPA"]) / 2
+    row["StudyTimeWeekly"] = float(student.study_hours or 0)
+    for column, attr in PROFILE_COLUMNS.items():
+        options = FEATURE_CATEGORIES[column]
+        value = getattr(student, attr)
+        row[f"{column}_enc"] = options.index(value) if value in options else 0
+    return pd.DataFrame([row])[FEATURES]
+
+
+def predict_student_risk(student, derived):
+    """(probability, label) for a student from their entered marks, or None if no marks were entered.
+
+    Two or more semesters: the sliding-window model forecasts next semester from the last two,
+    as for the preloaded students. One semester: the single-semester model behind /predict."""
+    sems = derived["semesters"]
+    if not sems:
+        return None
+    if len(sems) >= 2:
+        features = sliding_window_features(student, derived, sems[-2], sems[-1])
+        prob = model.predict_proba(features)[0][1]
+    else:
+        raw = semester_raw(derived, sems[0])
+        raw.update({"study_hours": float(student.study_hours or 0), "gender": student.gender,
+                    "ethnicity": student.ethnicity, "education": student.parental_education,
+                    "method": student.study_method, "tutoring": student.tutoring,
+                    "extracurricular": student.extracurricular, "sports": student.sports,
+                    "music": student.music, "volunteering": student.volunteering})
+        prob = model_sem3.predict_proba(build_predict_features(raw))[0][1]
+    prob = round(float(prob), 4)
+    return prob, ("At-Risk" if prob >= 0.5 else "Safe")
+
+
 EMAIL_RE   = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 NAME_KEYS  = ("FullName", "Name", "Full Name", "StudentName", "full_name")
 EMAIL_KEYS = ("Email", "email", "EmailAddress", "Email Address")
@@ -1540,13 +1625,24 @@ def _sync_student_payload(student, pred, data):
         attendance.attendance = result["attendance"]
         attendance.barred = result["barred"]
 
-    risk_prob = _clean_float(data, "RiskProbability", pred.risk_probability or 0)
-    pred.risk_probability = risk_prob / 100 if risk_prob > 1 else risk_prob
-    pred.prediction_label = _clean_text(data, "PredictionLabel", pred.prediction_label or "Safe")
-    next_risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
+    scored = predict_student_risk(student, derived)
+    if scored:
+        # Marks entered: the model decides, whatever risk values were sent
+        pred.risk_probability, pred.prediction_label = scored
+        next_risk_level = get_risk_level(pred.risk_probability)
+    else:
+        # No marks to score from: keep the supplied (or current) values
+        risk_prob = _clean_float(data, "RiskProbability", pred.risk_probability or 0)
+        pred.risk_probability = risk_prob / 100 if risk_prob > 1 else risk_prob
+        pred.prediction_label = _clean_text(data, "PredictionLabel", pred.prediction_label or "Safe")
+        next_risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
     if not is_new:
         maybe_notify_risk_change(student, pred, next_risk_level)
     pred.risk_level = next_risk_level
+
+
+def _risk_summary(pred) -> str:
+    return f"Prediction: {pred.prediction_label} ({pred.risk_level}, {pred.risk_probability * 100:.1f}%)."
 
 
 def _student_full_payload(student, pred):
@@ -1627,7 +1723,7 @@ def api_add_student():
         _sync_student_payload(s, p, data)
         db.session.commit()
         dispatch_pending_notifications()
-        return jsonify({"success": True, "message": f"Student {student_id} added."})
+        return jsonify({"success": True, "message": f"Student {student_id} added. {_risk_summary(p)}"})
     except MarkError as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 400
@@ -1988,7 +2084,7 @@ def api_update_student(student_id):
         _sync_student_payload(student, pred, data)
         db.session.commit()
         dispatch_pending_notifications()
-        return jsonify({"success": True, "message": f"Student {student.student_id} updated."})
+        return jsonify({"success": True, "message": f"Student {student.student_id} updated. {_risk_summary(pred)}"})
     except MarkError as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 400
