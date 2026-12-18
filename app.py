@@ -11,9 +11,6 @@ import pandas  as pd
 import os
 import re
 import secrets
-import smtplib
-import threading
-from email.message import EmailMessage
 from datetime  import datetime, date
 from werkzeug.utils import secure_filename
 from sqlalchemy import inspect, true, false
@@ -122,14 +119,6 @@ if len(ADMIN_PASSWORD) < 8 or ADMIN_PASSWORD == LEGACY_ADMIN_PASSWORD:
 
 DEMO_STUDENT_PASSWORD = os.environ.get("DEMO_STUDENT_PASSWORD", "").strip()
 
-
-SMTP_HOST     = os.environ.get("SMTP_HOST", "").strip()
-SMTP_PORT     = int(os.environ.get("SMTP_PORT", "587"))
-SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
-SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()
-SMTP_FROM     = os.environ.get("SMTP_FROM", SMTP_USERNAME).strip()
-SMTP_USE_TLS  = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
-EMAIL_ENABLED = bool(SMTP_HOST and SMTP_FROM)
 
 db.init_app(app)
 bcrypt.init_app(app)
@@ -372,9 +361,6 @@ def get_risk_level(prob: float) -> str:
     if prob >= 0.70:   return "High Risk"
     elif prob >= 0.40: return "Medium Risk"
     return "Low Risk"
-
-
-RISK_ORDER = {"Low Risk": 1, "Medium Risk": 2, "High Risk": 3}
 
 
 def current_lecturer_id():
@@ -748,72 +734,6 @@ def train_model_for_section(csv_path: str, section: ClassSection):
     section.features_path = features_path
     section.updated_at = datetime.utcnow()
     return model_name
-
-
-def maybe_notify_risk_change(student: Student, pred: Prediction, new_risk_level: str):
-    old = pred.risk_level if pred else None
-    if old == new_risk_level or RISK_ORDER.get(new_risk_level, 0) <= RISK_ORDER.get(old, 0):
-        return
-    msg = (
-        f"Your EduPredict risk level changed from {old or 'Unknown'} to {new_risk_level}. "
-        "Please review your dashboard and contact your lecturer if you need support."
-    )
-    if not student.email:
-        status = "no_email"
-    elif not EMAIL_ENABLED:
-        status = "not_configured"
-    else:
-        status = "pending"
-    db.session.add(RiskNotification(
-        student_id=student.student_id,
-        section_id=student.section_id,
-        old_risk_level=old,
-        new_risk_level=new_risk_level,
-        recipient=student.email,
-        message=msg,
-        sent=False,
-        status=status,
-    ))
-
-
-def send_email(to: str, subject: str, body: str):
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = SMTP_FROM
-    msg["To"] = to
-    msg.set_content(body)
-    smtp_cls = smtplib.SMTP_SSL if SMTP_PORT == 465 else smtplib.SMTP
-    with smtp_cls(SMTP_HOST, SMTP_PORT, timeout=15) as smtp:
-        if SMTP_USE_TLS and SMTP_PORT != 465:
-            smtp.starttls()
-        if SMTP_USERNAME:
-            smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
-        smtp.send_message(msg)
-
-
-_email_lock = threading.Lock()
-
-
-def _send_pending_notifications():
-
-    with _email_lock, app.app_context():
-        rows = RiskNotification.query.filter_by(status="pending").limit(200).all()
-        for row in rows:
-            try:
-                send_email(row.recipient, "EduPredict: your academic risk level has changed", row.message)
-                row.status = "sent"
-                row.sent = True
-                row.sent_at = datetime.utcnow()
-            except Exception as e:
-                row.status = "failed"
-                print(f"  [WARN] Risk email to {row.recipient} failed: {e}")
-            db.session.commit()
-
-
-def dispatch_pending_notifications():
-   
-    if EMAIL_ENABLED:
-        threading.Thread(target=_send_pending_notifications, daemon=True).start()
 
 
 SUBJECTS = ["Math", "Science", "English"]
@@ -1568,7 +1488,6 @@ def _apply_contacts(student, data):
 
 
 def _sync_student_payload(student, pred, data):
-    is_new = pred.id is None      
     _apply_contacts(student, data)
     student.age = _clean_int(data, "Age", student.age or 20)
     student.gender = _clean_text(data, "Gender", student.gender or "Male")
@@ -1629,16 +1548,13 @@ def _sync_student_payload(student, pred, data):
     if scored:
         # Marks entered: the model decides, whatever risk values were sent
         pred.risk_probability, pred.prediction_label = scored
-        next_risk_level = get_risk_level(pred.risk_probability)
+        pred.risk_level = get_risk_level(pred.risk_probability)
     else:
         # No marks to score from: keep the supplied (or current) values
         risk_prob = _clean_float(data, "RiskProbability", pred.risk_probability or 0)
         pred.risk_probability = risk_prob / 100 if risk_prob > 1 else risk_prob
         pred.prediction_label = _clean_text(data, "PredictionLabel", pred.prediction_label or "Safe")
-        next_risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
-    if not is_new:
-        maybe_notify_risk_change(student, pred, next_risk_level)
-    pred.risk_level = next_risk_level
+        pred.risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
 
 
 def _risk_summary(pred) -> str:
@@ -1722,7 +1638,6 @@ def api_add_student():
         db.session.add(p)
         _sync_student_payload(s, p, data)
         db.session.commit()
-        dispatch_pending_notifications()
         return jsonify({"success": True, "message": f"Student {student_id} added. {_risk_summary(p)}"})
     except MarkError as e:
         db.session.rollback()
@@ -1978,7 +1893,6 @@ def upload_section():
         if session.get("active_section_id") is None:
             session["active_section_id"] = section.id
         db.session.commit()
-        dispatch_pending_notifications()
         return jsonify({
             "success": True,
             "message": f"{section.section_name}: {imported} added, {updated} updated, {skipped} skipped. Trained {model_name} sem-depth {section.sem_depth} model.",
@@ -1990,43 +1904,6 @@ def upload_section():
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
-
-
-@app.route("/api/notifications")
-@lecturer_required
-def api_notifications():
-    section = get_active_section()
-    q = RiskNotification.query.filter(
-        RiskNotification.section_id == section.id if section else false())
-    rows = q.order_by(RiskNotification.created_at.desc()).limit(25).all()
-    return jsonify({"email_enabled": EMAIL_ENABLED, "notifications": [{
-        "id": r.id,
-        "student_id": r.student_id,
-        "old": r.old_risk_level,
-        "new": r.new_risk_level,
-        "recipient": r.recipient or "no email",
-        "status": r.status or ("sent" if r.sent else "not_sent"),
-        "sent_at": r.sent_at.strftime("%Y-%m-%d %H:%M") if r.sent_at else None,
-        "created_at": r.created_at.strftime("%Y-%m-%d %H:%M"),
-    } for r in rows]})
-
-
-@app.route("/api/notifications/retry", methods=["POST"])
-@lecturer_required
-def api_notifications_retry():
-    if not EMAIL_ENABLED:
-        return jsonify({"success": False, "error": "Email is not configured on the server (SMTP_HOST / SMTP_FROM)."}), 400
-    section = get_active_section()
-    if not section:
-        return jsonify({"success": False, "error": "No active section."}), 400
-    count = (RiskNotification.query
-             .filter(RiskNotification.section_id == section.id,
-                     RiskNotification.recipient.isnot(None),
-                     RiskNotification.status.in_(["failed", "not_configured"]))
-             .update({"status": "pending"}, synchronize_session=False))
-    db.session.commit()
-    dispatch_pending_notifications()
-    return jsonify({"success": True, "message": f"Retrying {count} notification(s)."})
 
 
 @app.route("/api/students/<student_id>/full")
@@ -2083,7 +1960,6 @@ def api_update_student(student_id):
             pred.student_id = student.student_id
         _sync_student_payload(student, pred, data)
         db.session.commit()
-        dispatch_pending_notifications()
         return jsonify({"success": True, "message": f"Student {student.student_id} updated. {_risk_summary(pred)}"})
     except MarkError as e:
         db.session.rollback()

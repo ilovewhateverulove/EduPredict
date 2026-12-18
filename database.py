@@ -238,7 +238,8 @@ class LivePrediction(db.Model):
 
 
 
-#  ADMIN USERS  (hashed passwords)
+#  RISK NOTIFICATIONS (history only: email risk alerts were removed, so nothing
+#  new is written; kept so existing rows stay consistent when a student is renamed)
 class RiskNotification(db.Model):
     __tablename__ = "risk_notifications"
 
@@ -296,6 +297,7 @@ class Intervention(db.Model):
         }
 
 
+#  ADMIN USERS  (hashed passwords)
 class AdminUser(db.Model):
     __tablename__ = "admin_users"
 

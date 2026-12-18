@@ -79,8 +79,6 @@ td,.kpi-val,.prob-txt,.pg-info,.count-lbl,.live-prob,.live-cgpa,.live-time,.sb-b
 .section-name{font-weight:700;font-size:var(--fs-subhead);text-wrap:balance;color:var(--ink);margin-bottom:12px}
 .section-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
 .section-meta span{padding:4px 7px;border-radius:999px;background:var(--snow);border:1px solid var(--border)}
-.notice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:var(--fs-small)}
-.notice-row:last-child{border-bottom:none}
 
 /* LAYOUT */
 .layout{display:flex;flex:1}
@@ -513,14 +511,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <a class="btn-action btn-ghost" href="/api/sections/template?semester=3">Download Sem 3 Template</a>
       </div>
       <div class="section-grid" id="sectionCards"></div>
-      <div class="chart-card cc-r">
-        <div class="card-hd" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
-          <div><div class="card-title">Early warning notifications</div><div class="card-sub" id="notificationSub">Students are emailed when their risk level increases</div></div>
-          <button class="btn-action btn-ghost" id="retryNoticesBtn" onclick="retryNotifications()" style="display:none">↻ Retry failed</button>
-        </div>
-        <div id="noticeMsg" class="inline-msg" role="status"></div>
-        <div id="notificationList"><div class="tbl-empty">No notifications yet.</div></div>
-      </div>
     </div>
     {% endif %}
 
@@ -647,7 +637,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <input id="add_id" type="text" placeholder="e.g. 2001" required>
         </div>
         <div class="m-field" style="grid-column:span 2"><label for="add_name">Full name</label><input id="add_name" type="text" maxlength="100" placeholder="e.g. Nur Aisyah binti Rahman"></div>
-        <div class="m-field" style="grid-column:span 2"><label for="add_email">Email <span class="lbl-aside">(used for risk alerts)</span></label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
+        <div class="m-field" style="grid-column:span 2"><label for="add_email">Email</label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
         {% for label, fid, placeholder, opts in [
           ('Gender','add_gender','Select',['Male','Female']),('Ethnicity','add_ethnicity','Select',['Malay','Chinese','Indian','Bumiputera Sabah/Sarawak']),
           ('Age','add_age','e.g. 20',[]),('Parental Education','add_edu','Select',["No Formal Education","Primary School (UPSR)","Secondary School (SPM)","Diploma","Bachelor's Degree","Master's Degree","PhD"]),
@@ -1220,28 +1210,6 @@ async function loadSections(){
       </tr>`).join('')}</tbody>
     </table></div>` : `<div class="tbl-empty">No students in this section yet.</div>`}
   </div>`;}
-  const list=document.getElementById('notificationList');
-  let notices;try{notices=await fetch('/api/notifications').then(r=>r.json());}catch(e){failBox('notificationList','loadSections');return;}
-  document.getElementById('notificationSub').textContent=notices.email_enabled
-    ?'Students are emailed automatically when their risk level increases'
-    :'Email is not configured on the server (set SMTP_HOST / SMTP_FROM). Changes are logged only.';
-  document.getElementById('retryNoticesBtn').style.display=
-    notices.email_enabled&&notices.notifications.some(n=>n.status==='failed'||n.status==='not_configured')?'flex':'none';
-  if(!notices.notifications.length){list.innerHTML='<div class="tbl-empty">No notifications yet.</div>';return;}
-  list.innerHTML=notices.notifications.map(n=>{const [cls,label]=NOTICE_STATUS[n.status]||['bm',n.status];return`<div class="notice-row">
-    <div><strong>#${esc(n.student_id)}</strong> ${esc(n.old||'Unknown')} → ${esc(n.new)}<div class="card-sub">${n.created_at} · ${esc(n.recipient)}${n.sent_at?' · sent '+n.sent_at:''}</div></div>
-    <span class="badge ${cls}">${label}</span>
-  </div>`;}).join('');
-}
-
-const NOTICE_STATUS={sent:['bs','Sent'],pending:['bm','Sending…'],failed:['br','Failed'],no_email:['bm','No email'],not_configured:['bm','Email off'],not_sent:['bm','Not sent']};
-
-async function retryNotifications(){
-  const box=document.getElementById('noticeMsg');
-  try{const data=await fetch('/api/notifications/retry',{method:'POST'}).then(r=>r.json());
-    box.className='inline-msg '+(data.success?'ok':'err');box.textContent=data.success?data.message:data.error;
-    setTimeout(loadSections,2500);}
-  catch(e){box.className='inline-msg err';box.textContent='Server error.';}
 }
 
 document.getElementById('sectionUploadForm')?.addEventListener('submit',async e=>{
