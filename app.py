@@ -1149,99 +1149,6 @@ def dashboard(student_id):
     return render_template("dashboard.html", student=build_student_dict(student, pred))
 
 
-def report_recommendations(student_payload):
-    recs = []
-    if student_payload["risk_level"] == "High Risk":
-        recs.append("Schedule an academic counselling session within one week.")
-    if student_payload["avg_cgpa"] < 2.5:
-        recs.append("Create a subject recovery plan focused on the lowest grade-point subjects.")
-    if student_payload["sem3_attendance"] < 64.3 or student_payload["total_barred"] > 0:
-        recs.append("Review attendance immediately to avoid further barring from final exams.")
-    return recs or ["Maintain current study habits and continue monitoring academic performance."]
-
-
-def escape_pdf_text(text) -> str:
-    return str(text).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
-
-def simple_pdf_report(student_payload, recommendations) -> bytes:
-    lines = [
-        "EduPredict Student Report",
-        f"Student ID: {student_payload['id']}",
-        f"Prediction: {student_payload['prediction']} - {student_payload['risk_level']}",
-        f"Risk probability: {student_payload['risk_prob']}%",
-        f"Average CGPA: {student_payload['avg_cgpa']}",
-        f"Overall attendance: {student_payload['overall_att']}%",
-        "",
-        "Recommendations",
-    ]
-    lines.extend([f"- {rec}" for rec in recommendations])
-
-    content = ["BT", "/F1 12 Tf", "50 790 Td", "16 TL"]
-    for line in lines[:46]:
-        content.append(f"({escape_pdf_text(line)}) Tj")
-        content.append("T*")
-    content.append("ET")
-    stream = "\n".join(content).encode("latin-1", "replace")
-
-    objects = []
-    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
-    objects.append(b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
-    objects.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>")
-    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
-    objects.append(b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream")
-
-    pdf = bytearray(b"%PDF-1.4\n")
-    offsets = [0]
-    for i, obj in enumerate(objects, 1):
-        offsets.append(len(pdf))
-        pdf.extend(f"{i} 0 obj\n".encode())
-        pdf.extend(obj)
-        pdf.extend(b"\nendobj\n")
-    xref = len(pdf)
-    pdf.extend(f"xref\n0 {len(objects)+1}\n".encode())
-    pdf.extend(b"0000000000 65535 f \n")
-    for off in offsets[1:]:
-        pdf.extend(f"{off:010d} 00000 n \n".encode())
-    pdf.extend(
-        f"trailer\n<< /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
-    )
-    return bytes(pdf)
-
-
-@app.route("/dashboard/<student_id>/pdf")
-def download_pdf(student_id):
-    student_id = str(student_id).strip()
-    if session.get("student_id") and session["student_id"] != student_id:
-        if not session.get("admin_logged_in"):
-            return redirect(url_for("home"))
-    if not session.get("student_id") and not session.get("admin_logged_in"):
-        return redirect(url_for("home"))
-
-    student = Student.query.filter_by(student_id=student_id).first()
-    pred = Prediction.query.filter_by(student_id=student_id).first()
-    if not student or not pred:
-        return redirect(url_for("home"))
-
-    payload = build_student_dict(student, pred)
-    html = render_template("dashboard_print.html",
-                           student=payload,
-                           recommendations=report_recommendations(payload),
-                           generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"))
-    recommendations = report_recommendations(payload)
-    try:
-        import weasyprint
-        pdf = weasyprint.HTML(string=html).write_pdf()
-    except Exception:
-        pdf = simple_pdf_report(payload, recommendations)
-    return Response(
-        pdf,
-        mimetype="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=student_{student_id}_report.pdf"},
-    )
-
-
-
 #  AI CHAT: Gemini-powered advisor
 @app.route("/api/chat", methods=["POST"])
 def chat():
@@ -1438,6 +1345,13 @@ CLASSES_PER_SUBJECT  = 14
 MAX_ABSENCES_ALLOWED = 5      # the 6th absence bars the student from the final exam
 CGPA_FLOOR           = 1.50   # semester CGPAs in the dataset never go below this
 MARK_FIELDS          = ("Quiz", "Assignment", "FinalExam", "Absences")
+MARK_LIMITS          = {"Quiz": 20, "Assignment": 40, "FinalExam": 40, "Absences": CLASSES_PER_SUBJECT}
+MARK_LABELS          = {"Quiz": "quiz", "Assignment": "assignment",
+                        "FinalExam": "final exam", "Absences": "absences"}
+
+
+class MarkError(ValueError):
+    """A mark or absence count that is not a number or is outside its allowed range."""
 
 
 def _has_value(data, key):
@@ -1446,7 +1360,21 @@ def _has_value(data, key):
 
 
 def _mark(data, key):
-    return float(data[key]) if _has_value(data, key) else 0.0
+    """The value of a Sem<n>_<Subject>_<Field> entry, checked against its range; blank counts as 0."""
+    if not _has_value(data, key):
+        return 0.0
+    _, subject, field = key.split("_", 2)
+    label = f"Semester {key[3]} {subject} {MARK_LABELS[field]}"
+    limit = MARK_LIMITS[field]
+    try:
+        value = float(data[key])
+    except (TypeError, ValueError):
+        raise MarkError(f"{label} must be a number (got '{data[key]}').") from None
+    if not 0 <= value <= limit:
+        raise MarkError(f"{label} must be between 0 and {limit} (got {value:g}).")
+    if field == "Absences" and not value.is_integer():
+        raise MarkError(f"{label} must be a whole number (got {value:g}).")
+    return value
 
 
 def semesters_with_marks(data):
@@ -1463,12 +1391,14 @@ def derive_academic_summary(data) -> dict:
         points, sem_absences, sem_failed, sem_barred = [], 0, 0, 0
         for subject in SUBJECTS:
             prefix = f"Sem{sem}_{subject}"
-            absences = min(CLASSES_PER_SUBJECT, max(0, int(_mark(data, f"{prefix}_Absences"))))
+            absences = int(_mark(data, f"{prefix}_Absences"))
             barred = absences > MAX_ABSENCES_ALLOWED
             quiz = _mark(data, f"{prefix}_Quiz")
             assignment = _mark(data, f"{prefix}_Assignment")
-            final_exam = 0.0 if barred else _mark(data, f"{prefix}_FinalExam")
-            
+            final_exam = _mark(data, f"{prefix}_FinalExam")
+            if barred:
+                final_exam = 0.0
+
             carry_total = round(quiz + assignment, 1)
             total = round(carry_total + final_exam, 1)
             grade, point, passed = subject_outcome(carry_total, final_exam, total, barred)
@@ -1505,7 +1435,11 @@ def fill_derived_columns(df: pd.DataFrame) -> pd.DataFrame:
     
     df = df.copy()
     for idx, row in df.iterrows():
-        summary = derive_academic_summary({str(k).strip(): v for k, v in row.to_dict().items()})["summary"]
+        row_dict = {str(k).strip(): v for k, v in row.to_dict().items()}
+        try:
+            summary = derive_academic_summary(row_dict)["summary"]
+        except MarkError as e:
+            raise MarkError(f"{_row_label(row_dict, idx)}: {e}") from None
         for sem in range(1, 4):
             for col in (f"Sem{sem}_CGPA", f"Sem{sem}_AttendancePct"):
                 if col in summary:
@@ -1694,6 +1628,9 @@ def api_add_student():
         db.session.commit()
         dispatch_pending_notifications()
         return jsonify({"success": True, "message": f"Student {student_id} added."})
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -1719,7 +1656,7 @@ def api_import_students():
         active_section = get_active_section()
         if session.get("lecturer_logged_in") and not active_section:
             return jsonify({"success": False, "error": "Create or upload a class section before importing students."}), 400
-        for _, row in df.iterrows():
+        for idx, row in df.iterrows():
             row_dict = {str(k).strip(): v for k, v in row.to_dict().items()}
             student_id = str(
                 row_dict.get("student_id")
@@ -1777,7 +1714,10 @@ def api_import_students():
             db.session.add(s)
             db.session.add(p)
             if semesters_with_marks(row_dict):
-                _sync_student_payload(s, p, row_dict)
+                try:
+                    _sync_student_payload(s, p, row_dict)
+                except MarkError as e:
+                    raise MarkError(f"{_row_label(row_dict, idx)}: {e}") from None
             imported += 1
 
         db.session.commit()
@@ -1787,6 +1727,9 @@ def api_import_students():
             "imported": imported,
             "skipped": skipped,
         })
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -1798,6 +1741,12 @@ def _row_value(row_dict, *names, default=None):
         if pd.notna(raw) and str(raw).strip():
             return raw
     return default
+
+
+def _row_label(row_dict, idx):
+    """'Row 5 (S1001)' for error messages; row numbers match the spreadsheet, header = row 1."""
+    sid = _row_value(row_dict, "StudentID", "student_id", "Student_ID", "id", default="")
+    return f"Row {idx + 2}" + (f" ({str(sid).strip()})" if str(sid).strip() else "")
 
 
 @app.route("/lecturer/switch-section/<int:section_id>")
@@ -1939,6 +1888,9 @@ def upload_section():
             "message": f"{section.section_name}: {imported} added, {updated} updated, {skipped} skipped. Trained {model_name} sem-depth {section.sem_depth} model.",
             "students_loaded": imported + updated,
         })
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -2037,6 +1989,9 @@ def api_update_student(student_id):
         db.session.commit()
         dispatch_pending_notifications()
         return jsonify({"success": True, "message": f"Student {student.student_id} updated."})
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -2608,6 +2563,12 @@ def predict():
                                active_section=active_section,
                                model_note=model_note,
                                risk_factors=risk_factors,
+                               xgboost_available=XGBOOST_AVAILABLE)
+    except MarkError as e:
+        db.session.rollback()
+        return render_template("predict.html", errors=[str(e)],
+                               confidence=confidence,
+                               active_section=active_section,
                                xgboost_available=XGBOOST_AVAILABLE)
     except Exception:
         db.session.rollback()
