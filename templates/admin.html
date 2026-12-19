@@ -636,6 +636,12 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <label for="add_id">Student ID <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(existing range: 1001 to {{ stats.current_student_id }})</span></label>
           <input id="add_id" type="text" placeholder="e.g. 2001" required>
         </div>
+        {% if not is_lecturer %}
+        <div class="m-field" style="grid-column:1/-1">
+          <label for="add_section">Section <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(the section's lecturer will see this student)</span></label>
+          <select id="add_section" required><option value="">— Select —</option>{% for opt in section_options %}<option value="{{ opt.id }}">{{ opt.label }}</option>{% endfor %}</select>
+        </div>
+        {% endif %}
         <div class="m-field" style="grid-column:span 2"><label for="add_name">Full name</label><input id="add_name" type="text" maxlength="100" placeholder="e.g. Nur Aisyah binti Rahman"></div>
         <div class="m-field" style="grid-column:span 2"><label for="add_email">Email</label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
         {% for label, fid, placeholder, opts in [
@@ -1225,7 +1231,7 @@ document.getElementById('sectionUploadForm')?.addEventListener('submit',async e=
 {% endif %}
 
 // STUDENT FORM
-const STUDENT_FIELD_MAP={student_id:'add_id',FullName:'add_name',Email:'add_email',Gender:'add_gender',Ethnicity:'add_ethnicity',Age:'add_age',ParentalEducation:'add_edu',StudyTimeWeekly:'add_study_hours',StudyMethod:'add_method',Tutoring:'add_tutoring',Extracurricular:'add_extracurricular',Sports:'add_sports',Music:'add_music',Volunteering:'add_volunteering',Sem1_CGPA:'add_sem1_cgpa',Sem2_CGPA:'add_sem2_cgpa',Sem3_CGPA:'add_sem3_cgpa',AvgCGPA:'add_avg_cgpa',Sem1_AttendancePct:'add_sem1_att',Sem2_AttendancePct:'add_sem2_att',Sem3_AttendancePct:'add_sem3_att',OverallAttendancePct:'add_overall_att',AttendanceTrend:'add_att_trend',Sem1_BarredSubjects:'add_sem1_barred',Sem2_BarredSubjects:'add_sem2_barred',Sem3_BarredSubjects:'add_sem3_barred',TotalBarredSubjects:'add_total_barred',TotalFailedSubjects:'add_total_failed',RiskProbability:'add_risk_probability',PredictionLabel:'add_prediction_label',RiskLevel:'add_risk_level'};
+const STUDENT_FIELD_MAP={student_id:'add_id',section_id:'add_section',FullName:'add_name',Email:'add_email',Gender:'add_gender',Ethnicity:'add_ethnicity',Age:'add_age',ParentalEducation:'add_edu',StudyTimeWeekly:'add_study_hours',StudyMethod:'add_method',Tutoring:'add_tutoring',Extracurricular:'add_extracurricular',Sports:'add_sports',Music:'add_music',Volunteering:'add_volunteering',Sem1_CGPA:'add_sem1_cgpa',Sem2_CGPA:'add_sem2_cgpa',Sem3_CGPA:'add_sem3_cgpa',AvgCGPA:'add_avg_cgpa',Sem1_AttendancePct:'add_sem1_att',Sem2_AttendancePct:'add_sem2_att',Sem3_AttendancePct:'add_sem3_att',OverallAttendancePct:'add_overall_att',AttendanceTrend:'add_att_trend',Sem1_BarredSubjects:'add_sem1_barred',Sem2_BarredSubjects:'add_sem2_barred',Sem3_BarredSubjects:'add_sem3_barred',TotalBarredSubjects:'add_total_barred',TotalFailedSubjects:'add_total_failed',RiskProbability:'add_risk_probability',PredictionLabel:'add_prediction_label',RiskLevel:'add_risk_level'};
 ['Math','Science','English'].forEach(subject=>{const lower=subject.toLowerCase();[1,2,3].forEach(sem=>{STUDENT_FIELD_MAP[`Sem${sem}_${subject}_Quiz`]=`add_sem${sem}_${lower}_quiz`;STUDENT_FIELD_MAP[`Sem${sem}_${subject}_Assignment`]=`add_sem${sem}_${lower}_assignment`;STUDENT_FIELD_MAP[`Sem${sem}_${subject}_FinalExam`]=`add_sem${sem}_${lower}_final`;STUDENT_FIELD_MAP[`Sem${sem}_${subject}_Absences`]=`add_sem${sem}_${lower}_absences`;});});
 
 function clearStudentForm(){Object.values(STUDENT_FIELD_MAP).forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('add_id').disabled=false;}
@@ -1271,11 +1277,21 @@ function recomputeSummary(){
 }
 document.getElementById('addModal').addEventListener('input',e=>{if(/^add_sem\d_(math|science|english)_/.test(e.target.id))recomputeSummary();});
 
-function openAddModal(){document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();openModal('addModal','#add_id');}
+// Admin only: reload the section list so a just-changed lecturer shows in the labels
+async function refreshSectionOptions(){
+  const sel=document.getElementById('add_section');if(!sel)return;
+  try{const d=await fetch('/api/admin/sections').then(r=>r.json());const keep=sel.value;
+    sel.innerHTML='<option value="">— Select —</option>'+d.sections.filter(s=>!s.archived)
+      .map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.lecturer_name)})</option>`).join('');
+    sel.value=keep;}
+  catch(e){}
+}
+
+function openAddModal(){refreshSectionOptions();document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();openModal('addModal','#add_id');}
 function closeAddModal(){closeModal('addModal');}
 
 async function openEditModal(id){clearStudentForm();document.getElementById('studentFormMode').value='edit';document.getElementById('editOriginalId').value=id;document.getElementById('studentModalTitle').textContent=`Edit student ${id}`;document.getElementById('studentModalSub').textContent='Update profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Save changes';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';openModal('addModal','#add_name');
-  try{const data=await fetch(`/api/students/${id}/full`).then(r=>r.json());if(!data.success)throw new Error(data.error||'Unable to load student.');fillStudentForm(data.student);}
+  try{await refreshSectionOptions();const data=await fetch(`/api/students/${id}/full`).then(r=>r.json());if(!data.success)throw new Error(data.error||'Unable to load student.');fillStudentForm(data.student);}
   catch(e){const eb=document.getElementById('addModalError');eb.textContent=e.message;eb.style.display='block';}
 }
 

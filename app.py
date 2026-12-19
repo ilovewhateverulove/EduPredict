@@ -1207,6 +1207,7 @@ def admin():
     stats = build_dashboard_stats(Student.query, Prediction.query)
     return render_template("admin.html", stats=stats,
                            sections=[],
+                           section_options=_admin_section_options(),
                            active_section=None,
                            xgboost_available=XGBOOST_AVAILABLE,
                            is_lecturer=False,
@@ -1564,6 +1565,7 @@ def _risk_summary(pred) -> str:
 def _student_full_payload(student, pred):
     payload = {
         "student_id": student.student_id,
+        "section_id": student.section_id,
         "FullName": student.full_name or "",
         "Email": student.email or "",
         "Age": student.age,
@@ -1609,6 +1611,27 @@ def _student_full_payload(student, pred):
     return payload
 
 
+def _chosen_section(data):
+    """(section, error) for the section_id an admin picked in the student form."""
+    try:
+        section = db.session.get(ClassSection, int(data.get("section_id") or 0))
+    except (TypeError, ValueError):
+        section = None
+    if not section:
+        return None, "Choose a section for this student."
+    if section.is_archived:
+        return None, f"{section.section_name} is archived. Choose an active section."
+    return section, None
+
+
+def _admin_section_options():
+    """Active sections for the admin's student form, labelled with their lecturer."""
+    sections = (ClassSection.query.filter_by(is_archived=False)
+                .order_by(ClassSection.section_name.asc()).all())
+    return [{"id": s.id, "label": f"{s.section_name} ({s.lecturer.full_name if s.lecturer else 'no lecturer'})"}
+            for s in sections]
+
+
 @app.route("/api/students/add", methods=["POST"])
 @login_required
 def api_add_student():
@@ -1622,12 +1645,15 @@ def api_add_student():
                             "error": f"Student ID {student_id} already exists."}), 400
         if err := contact_error(data, student_id):
             return jsonify({"success": False, "error": err}), 400
-        active_section = get_active_section()
-        if session.get("lecturer_logged_in") and not active_section:
-            return jsonify({"success": False, "error": "Create or upload a class section before adding students."}), 400
-        s = Student(student_id=student_id,
-                    section_id=active_section.id if active_section else None,
-                    registration_status="preloaded")
+        if session.get("admin_logged_in"):
+            section, err = _chosen_section(data)
+            if err:
+                return jsonify({"success": False, "error": err}), 400
+        else:
+            section = get_active_section()
+            if not section:
+                return jsonify({"success": False, "error": "Create or upload a class section before adding students."}), 400
+        s = Student(student_id=student_id, section_id=section.id, registration_status="preloaded")
         p = Prediction(
             student_id=student_id,
             sem1_cgpa=0, sem2_cgpa=0, sem3_cgpa=0, avg_cgpa=0,
@@ -1931,6 +1957,11 @@ def api_update_student(student_id):
         original_id = student.student_id
         if err := contact_error(data, original_id):
             return jsonify({"success": False, "error": err}), 400
+        if session.get("admin_logged_in") and "section_id" in data:
+            section, err = _chosen_section(data)
+            if err:
+                return jsonify({"success": False, "error": err}), 400
+            student.section_id = section.id
         new_id = str(data.get("student_id", student.student_id)).strip()
         if new_id and new_id != student.student_id:
             if Student.query.filter_by(student_id=new_id).first():
