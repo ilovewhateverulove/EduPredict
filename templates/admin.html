@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<script>
+// Send the CSRF token with every state-changing fetch
+(function(){const token=document.querySelector('meta[name="csrf-token"]').content,nativeFetch=window.fetch;
+window.fetch=function(input,init){init=init||{};const method=(init.method||'GET').toUpperCase();
+if(method!=='GET'&&method!=='HEAD'){const headers=new Headers(init.headers||{});headers.set('X-CSRFToken',token);init=Object.assign({},init,{headers});}
+return nativeFetch.call(this,input,init);};})();
+</script>
 <title>{{ dashboard_title or ('Lecturer Dashboard' if is_lecturer else 'Admin Dashboard') }} | EduPredict</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -71,8 +79,6 @@ td,.kpi-val,.prob-txt,.pg-info,.count-lbl,.live-prob,.live-cgpa,.live-time,.sb-b
 .section-name{font-weight:700;font-size:var(--fs-subhead);text-wrap:balance;color:var(--ink);margin-bottom:12px}
 .section-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
 .section-meta span{padding:4px 7px;border-radius:999px;background:var(--snow);border:1px solid var(--border)}
-.notice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:var(--fs-small)}
-.notice-row:last-child{border-bottom:none}
 
 /* LAYOUT */
 .layout{display:flex;flex:1}
@@ -505,14 +511,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <a class="btn-action btn-ghost" href="/api/sections/template?semester=3">Download Sem 3 Template</a>
       </div>
       <div class="section-grid" id="sectionCards"></div>
-      <div class="chart-card cc-r">
-        <div class="card-hd" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
-          <div><div class="card-title">Early warning notifications</div><div class="card-sub" id="notificationSub">Students are emailed when their risk level increases</div></div>
-          <button class="btn-action btn-ghost" id="retryNoticesBtn" onclick="retryNotifications()" style="display:none">↻ Retry failed</button>
-        </div>
-        <div id="noticeMsg" class="inline-msg" role="status"></div>
-        <div id="notificationList"><div class="tbl-empty">No notifications yet.</div></div>
-      </div>
     </div>
     {% endif %}
 
@@ -638,8 +636,14 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <label for="add_id">Student ID <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(existing range: 1001 to {{ stats.current_student_id }})</span></label>
           <input id="add_id" type="text" placeholder="e.g. 2001" required>
         </div>
+        {% if not is_lecturer %}
+        <div class="m-field" style="grid-column:1/-1">
+          <label for="add_section">Section <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(the section's lecturer will see this student)</span></label>
+          <select id="add_section" required><option value="">— Select —</option>{% for opt in section_options %}<option value="{{ opt.id }}">{{ opt.label }}</option>{% endfor %}</select>
+        </div>
+        {% endif %}
         <div class="m-field" style="grid-column:span 2"><label for="add_name">Full name</label><input id="add_name" type="text" maxlength="100" placeholder="e.g. Nur Aisyah binti Rahman"></div>
-        <div class="m-field" style="grid-column:span 2"><label for="add_email">Email <span class="lbl-aside">(used for risk alerts)</span></label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
+        <div class="m-field" style="grid-column:span 2"><label for="add_email">Email</label><input id="add_email" type="email" maxlength="120" placeholder="student@example.com"></div>
         {% for label, fid, placeholder, opts in [
           ('Gender','add_gender','Select',['Male','Female']),('Ethnicity','add_ethnicity','Select',['Malay','Chinese','Indian','Bumiputera Sabah/Sarawak']),
           ('Age','add_age','e.g. 20',[]),('Parental Education','add_edu','Select',["No Formal Education","Primary School (UPSR)","Secondary School (SPM)","Diploma","Bachelor's Degree","Master's Degree","PhD"]),
@@ -654,8 +658,9 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         {% endfor %}
       </div>
       <div class="m-sect">Academic Summary</div>
-      <div class="m-hint">Fields marked <span class="auto-tag">AUTO</span> are calculated from the subject marks and absences below. A semester left completely blank is skipped.</div>
+      <div class="m-hint">Fields marked <span class="auto-tag">AUTO</span> are calculated from the subject marks and absences below. A semester left completely blank is skipped. Fields marked <span class="auto-tag">MODEL</span> are set by the prediction model when you save.</div>
       {% set auto_fields = ['add_sem1_cgpa','add_sem2_cgpa','add_sem3_cgpa','add_avg_cgpa','add_sem1_att','add_sem2_att','add_sem3_att','add_overall_att','add_att_trend','add_sem1_barred','add_sem2_barred','add_sem3_barred','add_total_barred','add_total_failed'] %}
+      {% set model_fields = ['add_risk_probability','add_prediction_label','add_risk_level'] %}
       <div class="m-grid4">
         {% for label, fid, placeholder, opts in [
           ('Sem 1 CGPA','add_sem1_cgpa','0.00',[]),('Sem 2 CGPA','add_sem2_cgpa','0.00',[]),('Sem 3 CGPA','add_sem3_cgpa','0.00',[]),('Average CGPA','add_avg_cgpa','0.00',[]),
@@ -664,8 +669,9 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           ('Total Barred','add_total_barred','0',[]),('Total Failed','add_total_failed','0',[]),('Risk Probability %','add_risk_probability','0',[]),
           ('Prediction','add_prediction_label','Select',['Safe','At-Risk']),('Risk Level','add_risk_level','Select',['Low Risk','Medium Risk','High Risk']),
         ] %}
-        <div class="m-field"><label for="{{ fid }}">{{ label }}{% if fid in auto_fields %}<span class="auto-tag">AUTO</span>{% endif %}</label>
-          {% if opts %}<select id="{{ fid }}"><option value="">— {{ placeholder }} —</option>{% for o in opts %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
+        <div class="m-field"><label for="{{ fid }}">{{ label }}{% if fid in auto_fields %}<span class="auto-tag">AUTO</span>{% elif fid in model_fields %}<span class="auto-tag">MODEL</span>{% endif %}</label>
+          {% if fid in model_fields %}<input id="{{ fid }}" type="text" readonly tabindex="-1" placeholder="Set on save">
+          {% elif opts %}<select id="{{ fid }}"><option value="">— {{ placeholder }} —</option>{% for o in opts %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
           {% elif fid in auto_fields %}<input id="{{ fid }}" type="number" readonly tabindex="-1" placeholder="—">
           {% else %}<input id="{{ fid }}" type="number" step="0.01" min="0" placeholder="{{ placeholder }}">{% endif %}
         </div>
@@ -1210,28 +1216,6 @@ async function loadSections(){
       </tr>`).join('')}</tbody>
     </table></div>` : `<div class="tbl-empty">No students in this section yet.</div>`}
   </div>`;}
-  const list=document.getElementById('notificationList');
-  let notices;try{notices=await fetch('/api/notifications').then(r=>r.json());}catch(e){failBox('notificationList','loadSections');return;}
-  document.getElementById('notificationSub').textContent=notices.email_enabled
-    ?'Students are emailed automatically when their risk level increases'
-    :'Email is not configured on the server (set SMTP_HOST / SMTP_FROM). Changes are logged only.';
-  document.getElementById('retryNoticesBtn').style.display=
-    notices.email_enabled&&notices.notifications.some(n=>n.status==='failed'||n.status==='not_configured')?'flex':'none';
-  if(!notices.notifications.length){list.innerHTML='<div class="tbl-empty">No notifications yet.</div>';return;}
-  list.innerHTML=notices.notifications.map(n=>{const [cls,label]=NOTICE_STATUS[n.status]||['bm',n.status];return`<div class="notice-row">
-    <div><strong>#${esc(n.student_id)}</strong> ${esc(n.old||'Unknown')} → ${esc(n.new)}<div class="card-sub">${n.created_at} · ${esc(n.recipient)}${n.sent_at?' · sent '+n.sent_at:''}</div></div>
-    <span class="badge ${cls}">${label}</span>
-  </div>`;}).join('');
-}
-
-const NOTICE_STATUS={sent:['bs','Sent'],pending:['bm','Sending…'],failed:['br','Failed'],no_email:['bm','No email'],not_configured:['bm','Email off'],not_sent:['bm','Not sent']};
-
-async function retryNotifications(){
-  const box=document.getElementById('noticeMsg');
-  try{const data=await fetch('/api/notifications/retry',{method:'POST'}).then(r=>r.json());
-    box.className='inline-msg '+(data.success?'ok':'err');box.textContent=data.success?data.message:data.error;
-    setTimeout(loadSections,2500);}
-  catch(e){box.className='inline-msg err';box.textContent='Server error.';}
 }
 
 document.getElementById('sectionUploadForm')?.addEventListener('submit',async e=>{
@@ -1247,7 +1231,7 @@ document.getElementById('sectionUploadForm')?.addEventListener('submit',async e=
 {% endif %}
 
 // STUDENT FORM
-const STUDENT_FIELD_MAP={student_id:'add_id',FullName:'add_name',Email:'add_email',Gender:'add_gender',Ethnicity:'add_ethnicity',Age:'add_age',ParentalEducation:'add_edu',StudyTimeWeekly:'add_study_hours',StudyMethod:'add_method',Tutoring:'add_tutoring',Extracurricular:'add_extracurricular',Sports:'add_sports',Music:'add_music',Volunteering:'add_volunteering',Sem1_CGPA:'add_sem1_cgpa',Sem2_CGPA:'add_sem2_cgpa',Sem3_CGPA:'add_sem3_cgpa',AvgCGPA:'add_avg_cgpa',Sem1_AttendancePct:'add_sem1_att',Sem2_AttendancePct:'add_sem2_att',Sem3_AttendancePct:'add_sem3_att',OverallAttendancePct:'add_overall_att',AttendanceTrend:'add_att_trend',Sem1_BarredSubjects:'add_sem1_barred',Sem2_BarredSubjects:'add_sem2_barred',Sem3_BarredSubjects:'add_sem3_barred',TotalBarredSubjects:'add_total_barred',TotalFailedSubjects:'add_total_failed',RiskProbability:'add_risk_probability',PredictionLabel:'add_prediction_label',RiskLevel:'add_risk_level'};
+const STUDENT_FIELD_MAP={student_id:'add_id',section_id:'add_section',FullName:'add_name',Email:'add_email',Gender:'add_gender',Ethnicity:'add_ethnicity',Age:'add_age',ParentalEducation:'add_edu',StudyTimeWeekly:'add_study_hours',StudyMethod:'add_method',Tutoring:'add_tutoring',Extracurricular:'add_extracurricular',Sports:'add_sports',Music:'add_music',Volunteering:'add_volunteering',Sem1_CGPA:'add_sem1_cgpa',Sem2_CGPA:'add_sem2_cgpa',Sem3_CGPA:'add_sem3_cgpa',AvgCGPA:'add_avg_cgpa',Sem1_AttendancePct:'add_sem1_att',Sem2_AttendancePct:'add_sem2_att',Sem3_AttendancePct:'add_sem3_att',OverallAttendancePct:'add_overall_att',AttendanceTrend:'add_att_trend',Sem1_BarredSubjects:'add_sem1_barred',Sem2_BarredSubjects:'add_sem2_barred',Sem3_BarredSubjects:'add_sem3_barred',TotalBarredSubjects:'add_total_barred',TotalFailedSubjects:'add_total_failed',RiskProbability:'add_risk_probability',PredictionLabel:'add_prediction_label',RiskLevel:'add_risk_level'};
 ['Math','Science','English'].forEach(subject=>{const lower=subject.toLowerCase();[1,2,3].forEach(sem=>{STUDENT_FIELD_MAP[`Sem${sem}_${subject}_Quiz`]=`add_sem${sem}_${lower}_quiz`;STUDENT_FIELD_MAP[`Sem${sem}_${subject}_Assignment`]=`add_sem${sem}_${lower}_assignment`;STUDENT_FIELD_MAP[`Sem${sem}_${subject}_FinalExam`]=`add_sem${sem}_${lower}_final`;STUDENT_FIELD_MAP[`Sem${sem}_${subject}_Absences`]=`add_sem${sem}_${lower}_absences`;});});
 
 function clearStudentForm(){Object.values(STUDENT_FIELD_MAP).forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('add_id').disabled=false;}
@@ -1293,11 +1277,21 @@ function recomputeSummary(){
 }
 document.getElementById('addModal').addEventListener('input',e=>{if(/^add_sem\d_(math|science|english)_/.test(e.target.id))recomputeSummary();});
 
-function openAddModal(){document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();openModal('addModal','#add_id');}
+// Admin only: reload the section list so a just-changed lecturer shows in the labels
+async function refreshSectionOptions(){
+  const sel=document.getElementById('add_section');if(!sel)return;
+  try{const d=await fetch('/api/admin/sections').then(r=>r.json());const keep=sel.value;
+    sel.innerHTML='<option value="">— Select —</option>'+d.sections.filter(s=>!s.archived)
+      .map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.lecturer_name)})</option>`).join('');
+    sel.value=keep;}
+  catch(e){}
+}
+
+function openAddModal(){refreshSectionOptions();document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();openModal('addModal','#add_id');}
 function closeAddModal(){closeModal('addModal');}
 
 async function openEditModal(id){clearStudentForm();document.getElementById('studentFormMode').value='edit';document.getElementById('editOriginalId').value=id;document.getElementById('studentModalTitle').textContent=`Edit student ${id}`;document.getElementById('studentModalSub').textContent='Update profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Save changes';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';openModal('addModal','#add_name');
-  try{const data=await fetch(`/api/students/${id}/full`).then(r=>r.json());if(!data.success)throw new Error(data.error||'Unable to load student.');fillStudentForm(data.student);}
+  try{await refreshSectionOptions();const data=await fetch(`/api/students/${id}/full`).then(r=>r.json());if(!data.success)throw new Error(data.error||'Unable to load student.');fillStudentForm(data.student);}
   catch(e){const eb=document.getElementById('addModalError');eb.textContent=e.message;eb.style.display='block';}
 }
 

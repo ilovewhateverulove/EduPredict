@@ -10,5 +10,4 @@ xgboost
 joblib
 matplotlib
 google-genai
-weasyprint
 gunicorn

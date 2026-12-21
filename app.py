@@ -11,9 +11,6 @@ import pandas  as pd
 import os
 import re
 import secrets
-import smtplib
-import threading
-from email.message import EmailMessage
 from datetime  import datetime, date
 from werkzeug.utils import secure_filename
 from sqlalchemy import inspect, true, false
@@ -69,6 +66,47 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
 }
 
+# Session cookie: not sent on cross-site POSTs, not readable by JS, HTTPS-only on Render
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
+    "SESSION_COOKIE_SECURE", "true" if os.environ.get("RENDER") else "false").lower() == "true"
+
+
+#  CSRF PROTECTION
+CSRF_SESSION_KEY = "_csrf_token"
+CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def csrf_token():
+    token = session.get(CSRF_SESSION_KEY)
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session[CSRF_SESSION_KEY] = token
+    return token
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": csrf_token}
+
+
+@app.before_request
+def csrf_protect():
+    # Every state-changing request must carry the session's token, as a form
+    # field (HTML forms) or an X-CSRFToken header (fetch calls)
+    if request.method in CSRF_SAFE_METHODS:
+        return None
+    expected = session.get(CSRF_SESSION_KEY)
+    sent = request.headers.get("X-CSRFToken") or request.form.get("csrf_token")
+    if expected and sent and secrets.compare_digest(str(sent), str(expected)):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"success": False,
+                        "error": "Your session has expired. Reload the page and try again."}), 400
+    # HTML form: send the user back to a fresh copy of the form
+    return redirect(request.path)
+
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
 
@@ -82,14 +120,6 @@ if len(ADMIN_PASSWORD) < 8 or ADMIN_PASSWORD == LEGACY_ADMIN_PASSWORD:
 DEMO_STUDENT_PASSWORD = os.environ.get("DEMO_STUDENT_PASSWORD", "").strip()
 
 
-SMTP_HOST     = os.environ.get("SMTP_HOST", "").strip()
-SMTP_PORT     = int(os.environ.get("SMTP_PORT", "587"))
-SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
-SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()
-SMTP_FROM     = os.environ.get("SMTP_FROM", SMTP_USERNAME).strip()
-SMTP_USE_TLS  = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
-EMAIL_ENABLED = bool(SMTP_HOST and SMTP_FROM)
-
 db.init_app(app)
 bcrypt.init_app(app)
 
@@ -100,9 +130,11 @@ SECTION_MODEL_DIR = os.path.join(BASE_DIR, "model", "sections")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(SECTION_MODEL_DIR, exist_ok=True)
 
-# Full model (all 3 semesters)
+# Sliding-window model (train_model.py): two consecutive semesters -> next semester's risk
 model        = joblib.load(os.path.join(BASE_DIR, "model", "model.pkl"))
-FEATURES     = joblib.load(os.path.join(BASE_DIR, "model", "features.pkl"))
+_sliding_meta = joblib.load(os.path.join(BASE_DIR, "model", "features.pkl"))
+FEATURES           = _sliding_meta["features"]
+FEATURE_CATEGORIES = _sliding_meta["categories"]
 
 # Sem3-only model (manual prediction)
 model_sem3   = joblib.load(os.path.join(BASE_DIR, "model", "model_sem3.pkl"))
@@ -329,9 +361,6 @@ def get_risk_level(prob: float) -> str:
     if prob >= 0.70:   return "High Risk"
     elif prob >= 0.40: return "Medium Risk"
     return "Low Risk"
-
-
-RISK_ORDER = {"Low Risk": 1, "Medium Risk": 2, "High Risk": 3}
 
 
 def current_lecturer_id():
@@ -707,72 +736,6 @@ def train_model_for_section(csv_path: str, section: ClassSection):
     return model_name
 
 
-def maybe_notify_risk_change(student: Student, pred: Prediction, new_risk_level: str):
-    old = pred.risk_level if pred else None
-    if old == new_risk_level or RISK_ORDER.get(new_risk_level, 0) <= RISK_ORDER.get(old, 0):
-        return
-    msg = (
-        f"Your EduPredict risk level changed from {old or 'Unknown'} to {new_risk_level}. "
-        "Please review your dashboard and contact your lecturer if you need support."
-    )
-    if not student.email:
-        status = "no_email"
-    elif not EMAIL_ENABLED:
-        status = "not_configured"
-    else:
-        status = "pending"
-    db.session.add(RiskNotification(
-        student_id=student.student_id,
-        section_id=student.section_id,
-        old_risk_level=old,
-        new_risk_level=new_risk_level,
-        recipient=student.email,
-        message=msg,
-        sent=False,
-        status=status,
-    ))
-
-
-def send_email(to: str, subject: str, body: str):
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = SMTP_FROM
-    msg["To"] = to
-    msg.set_content(body)
-    smtp_cls = smtplib.SMTP_SSL if SMTP_PORT == 465 else smtplib.SMTP
-    with smtp_cls(SMTP_HOST, SMTP_PORT, timeout=15) as smtp:
-        if SMTP_USE_TLS and SMTP_PORT != 465:
-            smtp.starttls()
-        if SMTP_USERNAME:
-            smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
-        smtp.send_message(msg)
-
-
-_email_lock = threading.Lock()
-
-
-def _send_pending_notifications():
-
-    with _email_lock, app.app_context():
-        rows = RiskNotification.query.filter_by(status="pending").limit(200).all()
-        for row in rows:
-            try:
-                send_email(row.recipient, "EduPredict: your academic risk level has changed", row.message)
-                row.status = "sent"
-                row.sent = True
-                row.sent_at = datetime.utcnow()
-            except Exception as e:
-                row.status = "failed"
-                print(f"  [WARN] Risk email to {row.recipient} failed: {e}")
-            db.session.commit()
-
-
-def dispatch_pending_notifications():
-   
-    if EMAIL_ENABLED:
-        threading.Thread(target=_send_pending_notifications, daemon=True).start()
-
-
 SUBJECTS = ["Math", "Science", "English"]
 
 
@@ -1108,99 +1071,6 @@ def dashboard(student_id):
     return render_template("dashboard.html", student=build_student_dict(student, pred))
 
 
-def report_recommendations(student_payload):
-    recs = []
-    if student_payload["risk_level"] == "High Risk":
-        recs.append("Schedule an academic counselling session within one week.")
-    if student_payload["avg_cgpa"] < 2.5:
-        recs.append("Create a subject recovery plan focused on the lowest grade-point subjects.")
-    if student_payload["sem3_attendance"] < 64.3 or student_payload["total_barred"] > 0:
-        recs.append("Review attendance immediately to avoid further barring from final exams.")
-    return recs or ["Maintain current study habits and continue monitoring academic performance."]
-
-
-def escape_pdf_text(text) -> str:
-    return str(text).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
-
-def simple_pdf_report(student_payload, recommendations) -> bytes:
-    lines = [
-        "EduPredict Student Report",
-        f"Student ID: {student_payload['id']}",
-        f"Prediction: {student_payload['prediction']} - {student_payload['risk_level']}",
-        f"Risk probability: {student_payload['risk_prob']}%",
-        f"Average CGPA: {student_payload['avg_cgpa']}",
-        f"Overall attendance: {student_payload['overall_att']}%",
-        "",
-        "Recommendations",
-    ]
-    lines.extend([f"- {rec}" for rec in recommendations])
-
-    content = ["BT", "/F1 12 Tf", "50 790 Td", "16 TL"]
-    for line in lines[:46]:
-        content.append(f"({escape_pdf_text(line)}) Tj")
-        content.append("T*")
-    content.append("ET")
-    stream = "\n".join(content).encode("latin-1", "replace")
-
-    objects = []
-    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
-    objects.append(b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
-    objects.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>")
-    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
-    objects.append(b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream")
-
-    pdf = bytearray(b"%PDF-1.4\n")
-    offsets = [0]
-    for i, obj in enumerate(objects, 1):
-        offsets.append(len(pdf))
-        pdf.extend(f"{i} 0 obj\n".encode())
-        pdf.extend(obj)
-        pdf.extend(b"\nendobj\n")
-    xref = len(pdf)
-    pdf.extend(f"xref\n0 {len(objects)+1}\n".encode())
-    pdf.extend(b"0000000000 65535 f \n")
-    for off in offsets[1:]:
-        pdf.extend(f"{off:010d} 00000 n \n".encode())
-    pdf.extend(
-        f"trailer\n<< /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
-    )
-    return bytes(pdf)
-
-
-@app.route("/dashboard/<student_id>/pdf")
-def download_pdf(student_id):
-    student_id = str(student_id).strip()
-    if session.get("student_id") and session["student_id"] != student_id:
-        if not session.get("admin_logged_in"):
-            return redirect(url_for("home"))
-    if not session.get("student_id") and not session.get("admin_logged_in"):
-        return redirect(url_for("home"))
-
-    student = Student.query.filter_by(student_id=student_id).first()
-    pred = Prediction.query.filter_by(student_id=student_id).first()
-    if not student or not pred:
-        return redirect(url_for("home"))
-
-    payload = build_student_dict(student, pred)
-    html = render_template("dashboard_print.html",
-                           student=payload,
-                           recommendations=report_recommendations(payload),
-                           generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"))
-    recommendations = report_recommendations(payload)
-    try:
-        import weasyprint
-        pdf = weasyprint.HTML(string=html).write_pdf()
-    except Exception:
-        pdf = simple_pdf_report(payload, recommendations)
-    return Response(
-        pdf,
-        mimetype="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=student_{student_id}_report.pdf"},
-    )
-
-
-
 #  AI CHAT: Gemini-powered advisor
 @app.route("/api/chat", methods=["POST"])
 def chat():
@@ -1263,6 +1133,19 @@ def chat():
             f"Barred={'YES' if att.barred else 'No'}"
         )
 
+    # One line per subject with every semester's grade, so the advisor quotes the
+    # real history instead of generalising from the separate rows above
+    barred_in = {(att.semester, att.subject) for att in attendance if att.barred}
+    history_by_subject = {}
+    for a in assessments:
+        note = ", barred" if (a.semester, a.subject) in barred_in else ""
+        history_by_subject.setdefault(a.subject, []).append(
+            f"Sem{a.semester} {a.grade or 'N/A'} ({float(a.grade_point or 0):.2f}, {a.pass_fail or 'N/A'}{note})")
+    if history_by_subject:
+        lines.append("\n=== Grade History by Subject ===")
+        for subject, grades in history_by_subject.items():
+            lines.append(f"{subject}: " + " -> ".join(grades))
+
     student_context = "\n".join(lines)
 
     system_prompt = f"""You are EduPredict AI, a warm and supportive academic advisor for students at IIUM (International Islamic University Malaysia).
@@ -1272,8 +1155,8 @@ You have been given this student's complete academic record. Always base your ad
 
 IIUM ACADEMIC RULES:
 - Each semester has 14 classes per subject. Maximum allowed absences = 5.
-- More than 5 absences = BARRED from final exam = 0 marks = automatic FAIL.
-- Barring threshold: attendance must stay above 64.3% (at least 9/14 classes attended).
+- More than 5 absences (6 or more) = BARRED from final exam = 0 marks = automatic FAIL.
+- So a student must attend at least 9 of 14 classes (64.3%) in every subject. 9/14 is enough; 8/14 is barred.
 - At-risk criteria: Avg CGPA < 2.50, OR any subject barred, OR attendance < 64.3%, OR 2+ subjects failed.
 - CGPA per semester = average of 3 subject grade points. Overall = (Sem1+Sem2+Sem3)/3.
 - Grade scale: 80-100=A/4.00, 
@@ -1287,10 +1170,14 @@ IIUM ACADEMIC RULES:
                40-44=D-/1.33, 
                35-39=E/1.00, 
                0-34=F/0.00.
-- To pass a subject: need at least 30/60 carry AND 20/40 final AND 50/100 total.
+- To pass a subject: need at least 30/60 carry AND at least 20/40 final, and not be barred.
+  The total out of 100 only sets the grade. Missing 30/60 carry or 20/40 final means FAIL and
+  caps the grade at D/1.67, even when the total is 50 or more (e.g. total 52.6 with final 14.9 = D, Fail).
 
 YOUR BEHAVIOUR:
 - Be specific: always reference the student's actual scores and subjects by name.
+- Quote grades, marks and pass/fail exactly as recorded for each semester. Use the Grade History
+  by Subject lines; never summarise grades as "consistently" or "always" unless every semester matches.
 - Be encouraging but honest — if they are at serious risk, say so clearly but constructively.
 - Give numbered, actionable steps when making recommendations.
 - Keep responses under 200 words unless the student asks for more detail.
@@ -1337,6 +1224,7 @@ def admin():
     stats = build_dashboard_stats(Student.query, Prediction.query)
     return render_template("admin.html", stats=stats,
                            sections=[],
+                           section_options=_admin_section_options(),
                            active_section=None,
                            xgboost_available=XGBOOST_AVAILABLE,
                            is_lecturer=False,
@@ -1397,6 +1285,13 @@ CLASSES_PER_SUBJECT  = 14
 MAX_ABSENCES_ALLOWED = 5      # the 6th absence bars the student from the final exam
 CGPA_FLOOR           = 1.50   # semester CGPAs in the dataset never go below this
 MARK_FIELDS          = ("Quiz", "Assignment", "FinalExam", "Absences")
+MARK_LIMITS          = {"Quiz": 20, "Assignment": 40, "FinalExam": 40, "Absences": CLASSES_PER_SUBJECT}
+MARK_LABELS          = {"Quiz": "quiz", "Assignment": "assignment",
+                        "FinalExam": "final exam", "Absences": "absences"}
+
+
+class MarkError(ValueError):
+    """A mark or absence count that is not a number or is outside its allowed range."""
 
 
 def _has_value(data, key):
@@ -1405,7 +1300,21 @@ def _has_value(data, key):
 
 
 def _mark(data, key):
-    return float(data[key]) if _has_value(data, key) else 0.0
+    """The value of a Sem<n>_<Subject>_<Field> entry, checked against its range; blank counts as 0."""
+    if not _has_value(data, key):
+        return 0.0
+    _, subject, field = key.split("_", 2)
+    label = f"Semester {key[3]} {subject} {MARK_LABELS[field]}"
+    limit = MARK_LIMITS[field]
+    try:
+        value = float(data[key])
+    except (TypeError, ValueError):
+        raise MarkError(f"{label} must be a number (got '{data[key]}').") from None
+    if not 0 <= value <= limit:
+        raise MarkError(f"{label} must be between 0 and {limit} (got {value:g}).")
+    if field == "Absences" and not value.is_integer():
+        raise MarkError(f"{label} must be a whole number (got {value:g}).")
+    return value
 
 
 def semesters_with_marks(data):
@@ -1422,12 +1331,14 @@ def derive_academic_summary(data) -> dict:
         points, sem_absences, sem_failed, sem_barred = [], 0, 0, 0
         for subject in SUBJECTS:
             prefix = f"Sem{sem}_{subject}"
-            absences = min(CLASSES_PER_SUBJECT, max(0, int(_mark(data, f"{prefix}_Absences"))))
+            absences = int(_mark(data, f"{prefix}_Absences"))
             barred = absences > MAX_ABSENCES_ALLOWED
             quiz = _mark(data, f"{prefix}_Quiz")
             assignment = _mark(data, f"{prefix}_Assignment")
-            final_exam = 0.0 if barred else _mark(data, f"{prefix}_FinalExam")
-            
+            final_exam = _mark(data, f"{prefix}_FinalExam")
+            if barred:
+                final_exam = 0.0
+
             carry_total = round(quiz + assignment, 1)
             total = round(carry_total + final_exam, 1)
             grade, point, passed = subject_outcome(carry_total, final_exam, total, barred)
@@ -1464,12 +1375,99 @@ def fill_derived_columns(df: pd.DataFrame) -> pd.DataFrame:
     
     df = df.copy()
     for idx, row in df.iterrows():
-        summary = derive_academic_summary({str(k).strip(): v for k, v in row.to_dict().items()})["summary"]
+        row_dict = {str(k).strip(): v for k, v in row.to_dict().items()}
+        try:
+            summary = derive_academic_summary(row_dict)["summary"]
+        except MarkError as e:
+            raise MarkError(f"{_row_label(row_dict, idx)}: {e}") from None
         for sem in range(1, 4):
             for col in (f"Sem{sem}_CGPA", f"Sem{sem}_AttendancePct"):
                 if col in summary:
                     df.loc[idx, col] = summary[col]
     return df
+
+
+#  MODEL SCORING FOR STORED STUDENTS
+FORM_SUBJECT_KEYS = {"Math": "math", "Science": "sci", "English": "eng"}
+PROFILE_COLUMNS   = {"Gender": "gender", "Ethnicity": "ethnicity", "ParentalEducation": "parental_education",
+                     "StudyMethod": "study_method", "Tutoring": "tutoring", "Extracurricular": "extracurricular",
+                     "Sports": "sports", "Music": "music", "Volunteering": "volunteering"}
+
+
+def semester_raw(derived, sem) -> dict:
+    """One semester's results in the shape build_predict_features (the single-semester model) takes."""
+    summary = derived["summary"]
+    raw = {"att3": summary[f"Sem{sem}_AttendancePct"],
+           "abs3": summary[f"Sem{sem}_TotalAbsences"],
+           "sem3": summary[f"Sem{sem}_CGPA"]}
+    for subject, key in FORM_SUBJECT_KEYS.items():
+        result = derived["subjects"][(sem, subject)]
+        raw.update({f"{key}_quiz": result["quiz"], f"{key}_assn": result["assignment"],
+                    f"{key}_final": result["final_exam"], f"{key}_abs3": result["absences"]})
+    return raw
+
+
+def _window_semester(derived, sem) -> dict:
+    """One semester's columns as train_model.py builds them for the sliding window."""
+    summary = derived["summary"]
+    results = {s: derived["subjects"][(sem, s)] for s in SUBJECTS}
+    stats = {
+        "AttendancePct":  summary[f"Sem{sem}_AttendancePct"],
+        "TotalAbsences":  summary[f"Sem{sem}_TotalAbsences"],
+        "BarredCount":    summary[f"Sem{sem}_BarredSubjects"],
+        "CGPA":           summary[f"Sem{sem}_CGPA"],
+        "TotalCarry":     round(sum(r["carry_total"] for r in results.values()), 1),
+        "TotalFinal":     round(sum(r["final_exam"] for r in results.values()), 1),
+        "TotalMarks":     round(sum(r["total"] for r in results.values()), 1),
+        "SubjectsFailed": summary[f"Sem{sem}_SubjectsFailed"],
+    }
+    for subject, r in results.items():
+        stats.update({f"{subject}_Absences": r["absences"], f"{subject}_CarryTotal": r["carry_total"],
+                      f"{subject}_FinalExam": r["final_exam"], f"{subject}_GradePoint": r["grade_point"]})
+    points = [r["grade_point"] for r in results.values()]
+    stats["MinGradePoint"] = min(points)
+    stats["LowSubjectCount"] = sum(1 for p in points if p < 2.0)
+    # Same rule train_model.py uses for "at risk in this semester"
+    stats["AtRisk"] = int(stats["CGPA"] < 2.5 or stats["AttendancePct"] < 64.3 or stats["BarredCount"] > 0
+                          or stats["SubjectsFailed"] >= 2 or stats["TotalCarry"] < 72)
+    return stats
+
+
+def sliding_window_features(student, derived, prev, last) -> pd.DataFrame:
+    p, l = _window_semester(derived, prev), _window_semester(derived, last)
+    row = {**{f"Prev_{k}": v for k, v in p.items()}, **{f"Last_{k}": v for k, v in l.items()}}
+    for col in ("AttendancePct", "CGPA", "TotalCarry", "TotalFinal", "SubjectsFailed"):
+        row[f"Delta_{col}"] = l[col] - p[col]
+    row["Window_AvgCGPA"] = (p["CGPA"] + l["CGPA"]) / 2
+    row["StudyTimeWeekly"] = float(student.study_hours or 0)
+    for column, attr in PROFILE_COLUMNS.items():
+        options = FEATURE_CATEGORIES[column]
+        value = getattr(student, attr)
+        row[f"{column}_enc"] = options.index(value) if value in options else 0
+    return pd.DataFrame([row])[FEATURES]
+
+
+def predict_student_risk(student, derived):
+    """(probability, label) for a student from their entered marks, or None if no marks were entered.
+
+    Two or more semesters: the sliding-window model forecasts next semester from the last two,
+    as for the preloaded students. One semester: the single-semester model behind /predict."""
+    sems = derived["semesters"]
+    if not sems:
+        return None
+    if len(sems) >= 2:
+        features = sliding_window_features(student, derived, sems[-2], sems[-1])
+        prob = model.predict_proba(features)[0][1]
+    else:
+        raw = semester_raw(derived, sems[0])
+        raw.update({"study_hours": float(student.study_hours or 0), "gender": student.gender,
+                    "ethnicity": student.ethnicity, "education": student.parental_education,
+                    "method": student.study_method, "tutoring": student.tutoring,
+                    "extracurricular": student.extracurricular, "sports": student.sports,
+                    "music": student.music, "volunteering": student.volunteering})
+        prob = model_sem3.predict_proba(build_predict_features(raw))[0][1]
+    prob = round(float(prob), 4)
+    return prob, ("At-Risk" if prob >= 0.5 else "Safe")
 
 
 EMAIL_RE   = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -1508,7 +1506,6 @@ def _apply_contacts(student, data):
 
 
 def _sync_student_payload(student, pred, data):
-    is_new = pred.id is None      
     _apply_contacts(student, data)
     student.age = _clean_int(data, "Age", student.age or 20)
     student.gender = _clean_text(data, "Gender", student.gender or "Male")
@@ -1565,18 +1562,27 @@ def _sync_student_payload(student, pred, data):
         attendance.attendance = result["attendance"]
         attendance.barred = result["barred"]
 
-    risk_prob = _clean_float(data, "RiskProbability", pred.risk_probability or 0)
-    pred.risk_probability = risk_prob / 100 if risk_prob > 1 else risk_prob
-    pred.prediction_label = _clean_text(data, "PredictionLabel", pred.prediction_label or "Safe")
-    next_risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
-    if not is_new:
-        maybe_notify_risk_change(student, pred, next_risk_level)
-    pred.risk_level = next_risk_level
+    scored = predict_student_risk(student, derived)
+    if scored:
+        # Marks entered: the model decides, whatever risk values were sent
+        pred.risk_probability, pred.prediction_label = scored
+        pred.risk_level = get_risk_level(pred.risk_probability)
+    else:
+        # No marks to score from: keep the supplied (or current) values
+        risk_prob = _clean_float(data, "RiskProbability", pred.risk_probability or 0)
+        pred.risk_probability = risk_prob / 100 if risk_prob > 1 else risk_prob
+        pred.prediction_label = _clean_text(data, "PredictionLabel", pred.prediction_label or "Safe")
+        pred.risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
+
+
+def _risk_summary(pred) -> str:
+    return f"Prediction: {pred.prediction_label} ({pred.risk_level}, {pred.risk_probability * 100:.1f}%)."
 
 
 def _student_full_payload(student, pred):
     payload = {
         "student_id": student.student_id,
+        "section_id": student.section_id,
         "FullName": student.full_name or "",
         "Email": student.email or "",
         "Age": student.age,
@@ -1622,6 +1628,27 @@ def _student_full_payload(student, pred):
     return payload
 
 
+def _chosen_section(data):
+    """(section, error) for the section_id an admin picked in the student form."""
+    try:
+        section = db.session.get(ClassSection, int(data.get("section_id") or 0))
+    except (TypeError, ValueError):
+        section = None
+    if not section:
+        return None, "Choose a section for this student."
+    if section.is_archived:
+        return None, f"{section.section_name} is archived. Choose an active section."
+    return section, None
+
+
+def _admin_section_options():
+    """Active sections for the admin's student form, labelled with their lecturer."""
+    sections = (ClassSection.query.filter_by(is_archived=False)
+                .order_by(ClassSection.section_name.asc()).all())
+    return [{"id": s.id, "label": f"{s.section_name} ({s.lecturer.full_name if s.lecturer else 'no lecturer'})"}
+            for s in sections]
+
+
 @app.route("/api/students/add", methods=["POST"])
 @login_required
 def api_add_student():
@@ -1635,12 +1662,15 @@ def api_add_student():
                             "error": f"Student ID {student_id} already exists."}), 400
         if err := contact_error(data, student_id):
             return jsonify({"success": False, "error": err}), 400
-        active_section = get_active_section()
-        if session.get("lecturer_logged_in") and not active_section:
-            return jsonify({"success": False, "error": "Create or upload a class section before adding students."}), 400
-        s = Student(student_id=student_id,
-                    section_id=active_section.id if active_section else None,
-                    registration_status="preloaded")
+        if session.get("admin_logged_in"):
+            section, err = _chosen_section(data)
+            if err:
+                return jsonify({"success": False, "error": err}), 400
+        else:
+            section = get_active_section()
+            if not section:
+                return jsonify({"success": False, "error": "Create or upload a class section before adding students."}), 400
+        s = Student(student_id=student_id, section_id=section.id, registration_status="preloaded")
         p = Prediction(
             student_id=student_id,
             sem1_cgpa=0, sem2_cgpa=0, sem3_cgpa=0, avg_cgpa=0,
@@ -1651,8 +1681,10 @@ def api_add_student():
         db.session.add(p)
         _sync_student_payload(s, p, data)
         db.session.commit()
-        dispatch_pending_notifications()
-        return jsonify({"success": True, "message": f"Student {student_id} added."})
+        return jsonify({"success": True, "message": f"Student {student_id} added. {_risk_summary(p)}"})
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -1678,7 +1710,7 @@ def api_import_students():
         active_section = get_active_section()
         if session.get("lecturer_logged_in") and not active_section:
             return jsonify({"success": False, "error": "Create or upload a class section before importing students."}), 400
-        for _, row in df.iterrows():
+        for idx, row in df.iterrows():
             row_dict = {str(k).strip(): v for k, v in row.to_dict().items()}
             student_id = str(
                 row_dict.get("student_id")
@@ -1736,7 +1768,10 @@ def api_import_students():
             db.session.add(s)
             db.session.add(p)
             if semesters_with_marks(row_dict):
-                _sync_student_payload(s, p, row_dict)
+                try:
+                    _sync_student_payload(s, p, row_dict)
+                except MarkError as e:
+                    raise MarkError(f"{_row_label(row_dict, idx)}: {e}") from None
             imported += 1
 
         db.session.commit()
@@ -1746,6 +1781,9 @@ def api_import_students():
             "imported": imported,
             "skipped": skipped,
         })
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -1757,6 +1795,12 @@ def _row_value(row_dict, *names, default=None):
         if pd.notna(raw) and str(raw).strip():
             return raw
     return default
+
+
+def _row_label(row_dict, idx):
+    """'Row 5 (S1001)' for error messages; row numbers match the spreadsheet, header = row 1."""
+    sid = _row_value(row_dict, "StudentID", "student_id", "Student_ID", "id", default="")
+    return f"Row {idx + 2}" + (f" ({str(sid).strip()})" if str(sid).strip() else "")
 
 
 @app.route("/lecturer/switch-section/<int:section_id>")
@@ -1892,52 +1936,17 @@ def upload_section():
         if session.get("active_section_id") is None:
             session["active_section_id"] = section.id
         db.session.commit()
-        dispatch_pending_notifications()
         return jsonify({
             "success": True,
             "message": f"{section.section_name}: {imported} added, {updated} updated, {skipped} skipped. Trained {model_name} sem-depth {section.sem_depth} model.",
             "students_loaded": imported + updated,
         })
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
-
-
-@app.route("/api/notifications")
-@lecturer_required
-def api_notifications():
-    section = get_active_section()
-    q = RiskNotification.query.filter(
-        RiskNotification.section_id == section.id if section else false())
-    rows = q.order_by(RiskNotification.created_at.desc()).limit(25).all()
-    return jsonify({"email_enabled": EMAIL_ENABLED, "notifications": [{
-        "id": r.id,
-        "student_id": r.student_id,
-        "old": r.old_risk_level,
-        "new": r.new_risk_level,
-        "recipient": r.recipient or "no email",
-        "status": r.status or ("sent" if r.sent else "not_sent"),
-        "sent_at": r.sent_at.strftime("%Y-%m-%d %H:%M") if r.sent_at else None,
-        "created_at": r.created_at.strftime("%Y-%m-%d %H:%M"),
-    } for r in rows]})
-
-
-@app.route("/api/notifications/retry", methods=["POST"])
-@lecturer_required
-def api_notifications_retry():
-    if not EMAIL_ENABLED:
-        return jsonify({"success": False, "error": "Email is not configured on the server (SMTP_HOST / SMTP_FROM)."}), 400
-    section = get_active_section()
-    if not section:
-        return jsonify({"success": False, "error": "No active section."}), 400
-    count = (RiskNotification.query
-             .filter(RiskNotification.section_id == section.id,
-                     RiskNotification.recipient.isnot(None),
-                     RiskNotification.status.in_(["failed", "not_configured"]))
-             .update({"status": "pending"}, synchronize_session=False))
-    db.session.commit()
-    dispatch_pending_notifications()
-    return jsonify({"success": True, "message": f"Retrying {count} notification(s)."})
 
 
 @app.route("/api/students/<student_id>/full")
@@ -1965,6 +1974,11 @@ def api_update_student(student_id):
         original_id = student.student_id
         if err := contact_error(data, original_id):
             return jsonify({"success": False, "error": err}), 400
+        if session.get("admin_logged_in") and "section_id" in data:
+            section, err = _chosen_section(data)
+            if err:
+                return jsonify({"success": False, "error": err}), 400
+            student.section_id = section.id
         new_id = str(data.get("student_id", student.student_id)).strip()
         if new_id and new_id != student.student_id:
             if Student.query.filter_by(student_id=new_id).first():
@@ -1994,8 +2008,10 @@ def api_update_student(student_id):
             pred.student_id = student.student_id
         _sync_student_payload(student, pred, data)
         db.session.commit()
-        dispatch_pending_notifications()
-        return jsonify({"success": True, "message": f"Student {student.student_id} updated."})
+        return jsonify({"success": True, "message": f"Student {student.student_id} updated. {_risk_summary(pred)}"})
+    except MarkError as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
@@ -2567,6 +2583,12 @@ def predict():
                                active_section=active_section,
                                model_note=model_note,
                                risk_factors=risk_factors,
+                               xgboost_available=XGBOOST_AVAILABLE)
+    except MarkError as e:
+        db.session.rollback()
+        return render_template("predict.html", errors=[str(e)],
+                               confidence=confidence,
+                               active_section=active_section,
                                xgboost_available=XGBOOST_AVAILABLE)
     except Exception:
         db.session.rollback()

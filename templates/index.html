@@ -146,6 +146,7 @@ footer{text-align:center;padding:20px;font-size:12px;color:var(--muted);border-t
           {% if error %}<div class="error-box" id="loginError" role="alert"><span aria-hidden="true">⚠</span><span>{{ error }}</span></div>{% endif %}
 
           <form method="POST" action="/" aria-labelledby="loginTitle">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="field">
               <label for="student_id">Student ID</label>
               <input type="text" id="student_id" name="student_id" placeholder="e.g. 1001" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus
