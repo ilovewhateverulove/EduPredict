@@ -1133,6 +1133,19 @@ def chat():
             f"Barred={'YES' if att.barred else 'No'}"
         )
 
+    # One line per subject with every semester's grade, so the advisor quotes the
+    # real history instead of generalising from the separate rows above
+    barred_in = {(att.semester, att.subject) for att in attendance if att.barred}
+    history_by_subject = {}
+    for a in assessments:
+        note = ", barred" if (a.semester, a.subject) in barred_in else ""
+        history_by_subject.setdefault(a.subject, []).append(
+            f"Sem{a.semester} {a.grade or 'N/A'} ({float(a.grade_point or 0):.2f}, {a.pass_fail or 'N/A'}{note})")
+    if history_by_subject:
+        lines.append("\n=== Grade History by Subject ===")
+        for subject, grades in history_by_subject.items():
+            lines.append(f"{subject}: " + " -> ".join(grades))
+
     student_context = "\n".join(lines)
 
     system_prompt = f"""You are EduPredict AI, a warm and supportive academic advisor for students at IIUM (International Islamic University Malaysia).
@@ -1142,8 +1155,8 @@ You have been given this student's complete academic record. Always base your ad
 
 IIUM ACADEMIC RULES:
 - Each semester has 14 classes per subject. Maximum allowed absences = 5.
-- More than 5 absences = BARRED from final exam = 0 marks = automatic FAIL.
-- Barring threshold: attendance must stay above 64.3% (at least 9/14 classes attended).
+- More than 5 absences (6 or more) = BARRED from final exam = 0 marks = automatic FAIL.
+- So a student must attend at least 9 of 14 classes (64.3%) in every subject. 9/14 is enough; 8/14 is barred.
 - At-risk criteria: Avg CGPA < 2.50, OR any subject barred, OR attendance < 64.3%, OR 2+ subjects failed.
 - CGPA per semester = average of 3 subject grade points. Overall = (Sem1+Sem2+Sem3)/3.
 - Grade scale: 80-100=A/4.00, 
@@ -1157,10 +1170,14 @@ IIUM ACADEMIC RULES:
                40-44=D-/1.33, 
                35-39=E/1.00, 
                0-34=F/0.00.
-- To pass a subject: need at least 30/60 carry AND 20/40 final AND 50/100 total.
+- To pass a subject: need at least 30/60 carry AND at least 20/40 final, and not be barred.
+  The total out of 100 only sets the grade. Missing 30/60 carry or 20/40 final means FAIL and
+  caps the grade at D/1.67, even when the total is 50 or more (e.g. total 52.6 with final 14.9 = D, Fail).
 
 YOUR BEHAVIOUR:
 - Be specific: always reference the student's actual scores and subjects by name.
+- Quote grades, marks and pass/fail exactly as recorded for each semester. Use the Grade History
+  by Subject lines; never summarise grades as "consistently" or "always" unless every semester matches.
 - Be encouraging but honest — if they are at serious risk, say so clearly but constructively.
 - Give numbered, actionable steps when making recommendations.
 - Keep responses under 200 words unless the student asks for more detail.
