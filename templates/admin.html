@@ -498,7 +498,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <div class="page-sub">Upload a CSV per class section, train a section-scoped model, and switch dashboard context.</div>
       </div>
       <form class="upload-panel" id="sectionUploadForm" enctype="multipart/form-data">
-        <div><label for="up_name">Section name</label><input id="up_name" name="section_name" placeholder="CS101-A" required></div>
+        <div><label for="up_name">Section name</label><input id="up_name" name="section_name" placeholder="{{ active_section.section_name if active_section else 'CS101-A' }}" required></div>
         <div><label for="up_sem">Current semester</label><select id="up_sem" name="current_semester"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
         <div><label for="up_file">CSV file</label><input id="up_file" name="csv_file" type="file" accept=".csv" required></div>
         <button class="btn-action btn-prim" type="submit">Upload & Train</button>
@@ -633,7 +633,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
       <div class="m-sect">Student Profile</div>
       <div class="m-grid4">
         <div class="m-field" style="grid-column:1/-1">
-          <label for="add_id">Student ID <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(existing range: 1001 to {{ stats.current_student_id }})</span></label>
+          <label for="add_id">Student ID <span class="req" aria-hidden="true">*</span> <span class="lbl-aside">(existing range: <span id="idRangeMin">{{ stats.student_id_range.min }}</span> to <span id="idRangeMax">{{ stats.student_id_range.max }}</span>)</span></label>
           <input id="add_id" type="text" placeholder="e.g. 2001" required>
         </div>
         {% if not is_lecturer %}
@@ -1287,7 +1287,8 @@ async function refreshSectionOptions(){
   catch(e){}
 }
 
-function openAddModal(){refreshSectionOptions();document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();openModal('addModal','#add_id');}
+function openAddModal(){refreshSectionOptions();document.getElementById('studentFormMode').value='add';document.getElementById('editOriginalId').value='';document.getElementById('studentModalTitle').textContent='Add new student';document.getElementById('studentModalSub').textContent='Enter profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Add student';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';clearStudentForm();refreshIdRange();openModal('addModal','#add_id');}
+async function refreshIdRange(){try{const d=await fetch('/api/students/id-range').then(r=>r.json());if(d.success){document.getElementById('idRangeMin').textContent=d.min;document.getElementById('idRangeMax').textContent=d.max;}}catch(e){}}
 function closeAddModal(){closeModal('addModal');}
 
 async function openEditModal(id){clearStudentForm();document.getElementById('studentFormMode').value='edit';document.getElementById('editOriginalId').value=id;document.getElementById('studentModalTitle').textContent=`Edit student ${id}`;document.getElementById('studentModalSub').textContent='Update profile, academic summary, subject marks, and attendance details.';document.getElementById('addSubmitBtn').textContent='Save changes';document.getElementById('addModalError').style.display='none';document.getElementById('addModalSuccess').style.display='none';openModal('addModal','#add_name');
