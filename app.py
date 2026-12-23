@@ -748,11 +748,6 @@ def build_dashboard_stats(student_q, pred_q):
     low     = pred_q.filter(Prediction.risk_level == "Low Risk").count()
     avg_c   = pred_q.with_entities(db.func.avg(Prediction.avg_cgpa)).scalar()    or 0
     avg_a   = pred_q.with_entities(db.func.avg(Prediction.overall_att)).scalar() or 0
-    numeric_ids = []
-    for s in student_q.with_entities(Student.student_id).all():
-        sid = str(s.student_id)
-        if sid.isdigit():
-            numeric_ids.append(int(sid))
     return {
         "total":          total,
         "at_risk":        at_risk,
@@ -764,8 +759,14 @@ def build_dashboard_stats(student_q, pred_q):
         "high_risk":      high,
         "medium_risk":    medium,
         "low_risk":       low,
-        "current_student_id": max(numeric_ids) if numeric_ids else 1001,
+        "student_id_range": student_id_range(),
     }
+
+
+def student_id_range() -> dict:
+    """Lowest and highest numeric student ID in the whole database: IDs are unique across all sections."""
+    ids = [int(sid) for (sid,) in db.session.query(Student.student_id).all() if str(sid).isdigit()]
+    return {"min": min(ids) if ids else 1001, "max": max(ids) if ids else 1001}
 
 
 def build_student_dict(student: Student, pred: Prediction) -> dict:
@@ -1813,6 +1814,12 @@ def switch_section(section_id):
    
     tab = request.args.get("tab", "")
     return redirect(url_for("lecturer_dashboard") + (f"#{tab}" if re.fullmatch(r"[a-z]+", tab) else ""))
+
+
+@app.route("/api/students/id-range")
+@login_required
+def api_student_id_range():
+    return jsonify({"success": True, **student_id_range()})
 
 
 @app.route("/api/sections")
