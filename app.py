@@ -363,6 +363,25 @@ def get_risk_level(prob: float) -> str:
     return "Low Risk"
 
 
+# A student with no marks and no supplied result has no prediction yet
+PENDING_LABEL = "Pending"
+PENDING_LEVEL = "Not Predicted"
+
+
+def is_pending(pred) -> bool:
+    return pred.prediction_label == PENDING_LABEL
+
+
+def risk_pct(pred):
+    """Risk probability as a percentage, or None while there is no prediction."""
+    return None if is_pending(pred) else round(float(pred.risk_probability or 0) * 100, 1)
+
+
+def avg_recorded(column):
+    """Average that skips zeros: 0 means "nothing recorded yet", not a real CGPA or attendance."""
+    return db.func.avg(db.func.nullif(column, 0))
+
+
 def current_lecturer_id():
     return session.get("lecturer_id") if session.get("lecturer_logged_in") else None
 
@@ -689,29 +708,40 @@ def make_section_classifier():
     return GradientBoostingClassifier(random_state=42), "GradientBoosting fallback"
 
 
+class TrainingSkipped(ValueError):
+    """The file is fine to import but cannot train a section model."""
+
+
+LABEL_KEYS = ("PredictionLabel", "Prediction", "prediction_label", "at_risk", "AtRisk")
+
+
+def parse_label(raw):
+    """'At-Risk' or 'Safe' from a spreadsheet value, or None when it is blank or not recognised."""
+    text = "" if raw is None else str(raw).strip().lower()
+    if text in ("at-risk", "at risk", "atrisk", "1", "1.0", "true", "yes"):
+        return "At-Risk"
+    if text in ("safe", "0", "0.0", "false", "no"):
+        return "Safe"
+    return None
+
+
 def prepare_training_frame(df: pd.DataFrame, sem_depth: int):
     df = df.copy()
-    target_col = None
-    for candidate in ("at_risk", "AtRisk", "PredictionLabel", "Prediction"):
-        if candidate in df.columns:
-            target_col = candidate
-            break
-    if not target_col:
-        raise ValueError("CSV must include PredictionLabel/Prediction or at_risk for training.")
-    y_raw = df[target_col]
-    y_num = pd.to_numeric(y_raw, errors="coerce")
-    if y_num.notna().all():
-        y = y_num.fillna(0).astype(int)
-    else:
-        y = y_raw.astype(str).str.lower().isin(["at-risk", "atrisk", "1", "true", "yes"]).astype(int)
-    blocked = {target_col, "RiskLevel", "RiskProbability", "risk_probability", "student_id", "StudentID", "Student_ID", "id",
+    target_col = next((c for c in LABEL_KEYS if c in df.columns), None)
+    labels = df[target_col].map(parse_label) if target_col else pd.Series(dtype=object)
+    if labels.nunique() < 2:
+        raise TrainingSkipped("it needs both Safe and At-Risk examples in PredictionLabel")
+    # Rows without a known result are imported but cannot teach the model anything
+    df = df[labels.notna()]
+    y = (labels[labels.notna()] == "At-Risk").astype(int)
+    blocked = {*LABEL_KEYS, "RiskLevel", "RiskProbability", "risk_probability", "student_id", "StudentID", "Student_ID", "id",
                *NAME_KEYS, *EMAIL_KEYS}
     feature_df = df.drop(columns=[c for c in blocked if c in df.columns], errors="ignore")
     feature_df = feature_df[[c for c in feature_df.columns if f"Sem{sem_depth + 1}" not in str(c)]]
     feature_df = pd.get_dummies(feature_df, dummy_na=True)
     feature_df = feature_df.apply(pd.to_numeric, errors="coerce").fillna(0)
     if feature_df.empty:
-        raise ValueError("No usable feature columns found after CSV validation.")
+        raise TrainingSkipped("it has no columns to learn from")
     return feature_df, y
 
 
@@ -719,8 +749,6 @@ def train_model_for_section(csv_path: str, section: ClassSection):
     df = pd.read_csv(csv_path)
     sem_depth = detect_semester_depth(df.columns)
     X, y = prepare_training_frame(df, sem_depth)
-    if y.nunique() < 2:
-        raise ValueError("Training data needs both Safe and At-Risk examples.")
     clf, model_name = make_section_classifier()
     clf.fit(X, y)
     safe_section = secure_filename(section.section_name) or f"section_{section.id}"
@@ -746,8 +774,9 @@ def build_dashboard_stats(student_q, pred_q):
     high    = pred_q.filter(Prediction.risk_level == "High Risk").count()
     medium  = pred_q.filter(Prediction.risk_level == "Medium Risk").count()
     low     = pred_q.filter(Prediction.risk_level == "Low Risk").count()
-    avg_c   = pred_q.with_entities(db.func.avg(Prediction.avg_cgpa)).scalar()    or 0
-    avg_a   = pred_q.with_entities(db.func.avg(Prediction.overall_att)).scalar() or 0
+    predicted = at_risk + safe
+    avg_c   = pred_q.with_entities(avg_recorded(Prediction.avg_cgpa)).scalar()    or 0
+    avg_a   = pred_q.with_entities(avg_recorded(Prediction.overall_att)).scalar() or 0
     numeric_ids = []
     for s in student_q.with_entities(Student.student_id).all():
         sid = str(s.student_id)
@@ -757,8 +786,9 @@ def build_dashboard_stats(student_q, pred_q):
         "total":          total,
         "at_risk":        at_risk,
         "safe":           safe,
-        "at_risk_pct":    round(at_risk / total * 100, 1) if total else 0,
-        "safe_pct":       round(safe    / total * 100, 1) if total else 0,
+        "pending":        pred_q.filter(Prediction.prediction_label == PENDING_LABEL).count(),
+        "at_risk_pct":    round(at_risk / predicted * 100, 1) if predicted else 0,
+        "safe_pct":       round(safe    / predicted * 100, 1) if predicted else 0,
         "avg_cgpa":       round(float(avg_c), 2),
         "avg_attendance": round(float(avg_a), 1),
         "high_risk":      high,
@@ -856,10 +886,13 @@ def build_student_dict(student: Student, pred: Prediction) -> dict:
         "avg_cgpa":        round(float(pred.avg_cgpa  or 0), 2),
         "total_failed":    pred.total_failed or 0,
         "prediction":      pred.prediction_label,
-        "risk_prob":       round(float(pred.risk_probability) * 100, 1),
+        "pending":         is_pending(pred),
+        # No marks or CGPA at all: the dashboard shows a notice instead of zeros
+        "no_results":      is_pending(pred) and not any((pred.sem1_cgpa, pred.sem2_cgpa, pred.sem3_cgpa, pred.avg_cgpa)),
+        "risk_prob":       risk_pct(pred),
         "risk_level":      pred.risk_level,
         "assessment":      sem_data,
-        "risk_factors":    build_risk_factors(sem_data, pred),
+        "risk_factors":    [] if is_pending(pred) else build_risk_factors(sem_data, pred),
         "cgpa_trend": [
             {"sem": "Sem 1", "cgpa": round(float(pred.sem1_cgpa or 0), 2)},
             {"sem": "Sem 2", "cgpa": round(float(pred.sem2_cgpa or 0), 2)},
@@ -1111,7 +1144,10 @@ def chat():
         f"Study Method: {student.study_method or 'N/A'}",
         f"Tutoring: {student.tutoring or 'N/A'}",
     ]
-    if prediction:
+    if prediction and is_pending(prediction):
+        lines.append("Risk prediction: none yet, because no marks have been entered. "
+                     "Do not guess a risk level, CGPA or grades.")
+    elif prediction:
         lines += [
             f"Avg CGPA (Sem1-3): {prediction.avg_cgpa:.2f}",
             f"Risk Level: {prediction.risk_level}",
@@ -1374,6 +1410,10 @@ def derive_academic_summary(data) -> dict:
 def fill_derived_columns(df: pd.DataFrame) -> pd.DataFrame:
     
     df = df.copy()
+    # A column of whole numbers cannot take a calculated value such as 3.67
+    for col in (f"Sem{sem}_{part}" for sem in (1, 2, 3) for part in ("CGPA", "AttendancePct")):
+        if col in df.columns:
+            df[col] = df[col].astype(object)
     for idx, row in df.iterrows():
         row_dict = {str(k).strip(): v for k, v in row.to_dict().items()}
         try:
@@ -1568,14 +1608,31 @@ def _sync_student_payload(student, pred, data):
         pred.risk_probability, pred.prediction_label = scored
         pred.risk_level = get_risk_level(pred.risk_probability)
     else:
-        # No marks to score from: keep the supplied (or current) values
-        risk_prob = _clean_float(data, "RiskProbability", pred.risk_probability or 0)
-        pred.risk_probability = risk_prob / 100 if risk_prob > 1 else risk_prob
-        pred.prediction_label = _clean_text(data, "PredictionLabel", pred.prediction_label or "Safe")
-        pred.risk_level = _clean_text(data, "RiskLevel", get_risk_level(pred.risk_probability))
+        # No marks to score from: use a supplied result, else keep the current one
+        supplied = supplied_prediction(data)
+        if supplied:
+            pred.risk_probability, pred.prediction_label, pred.risk_level = supplied
+
+
+def supplied_prediction(data):
+    """(probability, label, level) given in the data itself, or None if it holds no result."""
+    label = parse_label(_row_value(data, *LABEL_KEYS))
+    prob = float(_row_value(data, "RiskProbability", "risk_probability", default=0))
+    prob = prob / 100 if prob > 1 else prob
+    if not label:
+        if not prob:
+            return None
+        label = "At-Risk" if prob >= 0.5 else "Safe"
+    level = str(_row_value(data, "RiskLevel", "risk_level", default="")).strip()
+    if level not in ("High Risk", "Medium Risk", "Low Risk"):
+        # A label without a probability: At-Risk is at least the Medium band
+        level = "Medium Risk" if label == "At-Risk" and not prob else get_risk_level(prob)
+    return prob, label, level
 
 
 def _risk_summary(pred) -> str:
+    if is_pending(pred):
+        return "Not predicted yet: enter marks to get a prediction."
     return f"Prediction: {pred.prediction_label} ({pred.risk_level}, {pred.risk_probability * 100:.1f}%)."
 
 
@@ -1610,9 +1667,9 @@ def _student_full_payload(student, pred):
         "Sem3_BarredSubjects": pred.sem3_barred if pred else 0,
         "TotalBarredSubjects": pred.total_barred if pred else 0,
         "TotalFailedSubjects": pred.total_failed if pred else 0,
-        "RiskProbability": round((pred.risk_probability or 0) * 100, 1) if pred else 0,
-        "PredictionLabel": pred.prediction_label if pred else "Safe",
-        "RiskLevel": pred.risk_level if pred else "Low Risk",
+        "RiskProbability": risk_pct(pred) if pred else None,
+        "PredictionLabel": pred.prediction_label if pred else PENDING_LABEL,
+        "RiskLevel": pred.risk_level if pred else PENDING_LEVEL,
     }
     for sem in (1, 2, 3):
         for subject in SUBJECTS:
@@ -1675,7 +1732,7 @@ def api_add_student():
             student_id=student_id,
             sem1_cgpa=0, sem2_cgpa=0, sem3_cgpa=0, avg_cgpa=0,
             overall_att=0, att_trend=0, risk_probability=0.0,
-            prediction_label="Safe", risk_level="Low Risk",
+            prediction_label=PENDING_LABEL, risk_level=PENDING_LEVEL,
         )
         db.session.add(s)
         db.session.add(p)
@@ -1690,6 +1747,35 @@ def api_add_student():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+ID_KEYS = ("StudentID", "student_id", "Student_ID", "id")
+
+
+class FileError(ValueError):
+    """An uploaded file that cannot be read as a student list."""
+
+
+def read_student_file(upload) -> pd.DataFrame:
+    """The rows of an uploaded .csv or .xlsx student list."""
+    filename = upload.filename.lower()
+    # IDs stay text, so 0123 keeps its zero and a blank ID does not turn 1001 into 1001.0
+    as_text = {key: str for key in ID_KEYS}
+    try:
+        if filename.endswith(".csv"):
+            df = pd.read_csv(upload, dtype=as_text)
+        elif filename.endswith(".xlsx"):
+            df = pd.read_excel(upload, dtype=as_text)
+        else:
+            raise FileError("Only .csv and .xlsx files are supported. Save older .xls files as .xlsx first.")
+    except FileError:
+        raise
+    except Exception:
+        raise FileError("This file could not be read. Save it again as .csv (UTF-8) or .xlsx and retry.") from None
+    df.columns = [str(c).strip() for c in df.columns]
+    if not any(key in df.columns for key in ID_KEYS):
+        raise FileError("The file needs a StudentID column.")
+    return df
+
+
 @app.route("/api/students/import", methods=["POST"])
 @login_required
 def api_import_students():
@@ -1697,15 +1783,8 @@ def api_import_students():
     if not upload or not upload.filename:
         return jsonify({"success": False, "error": "Please choose a CSV or Excel file."}), 400
 
-    filename = upload.filename.lower()
     try:
-        if filename.endswith(".csv"):
-            df = pd.read_csv(upload)
-        elif filename.endswith((".xlsx", ".xls")):
-            df = pd.read_excel(upload)
-        else:
-            return jsonify({"success": False, "error": "Only .csv, .xlsx, or .xls files are supported."}), 400
-
+        df = read_student_file(upload)
         imported = skipped = 0
         active_section = get_active_section()
         if session.get("lecturer_logged_in") and not active_section:
@@ -1750,6 +1829,7 @@ def api_import_students():
                 volunteering=str(val("Volunteering", "volunteering", default="No")),
             )
             _apply_contacts(s, row_dict)
+            risk_prob, label, level = supplied_prediction(row_dict) or (0.0, PENDING_LABEL, PENDING_LEVEL)
             p = Prediction(
                 student_id=student_id,
                 sem1_cgpa=float(val("Sem1_CGPA", "sem1_cgpa", default=0)),
@@ -1761,9 +1841,7 @@ def api_import_students():
                 sem3_att=float(val("Sem3_AttendancePct", "sem3_att", default=0)),
                 overall_att=float(val("OverallAttendancePct", "overall_att", default=0)),
                 att_trend=float(val("AttendanceTrend", "att_trend", default=0)),
-                risk_probability=float(val("risk_probability", "RiskProbability", default=0)),
-                prediction_label=str(val("prediction_label", "Prediction", default="Safe")),
-                risk_level=str(val("risk_level", "RiskLevel", default="Low Risk")),
+                risk_probability=risk_prob, prediction_label=label, risk_level=level,
             )
             db.session.add(s)
             db.session.add(p)
@@ -1781,7 +1859,7 @@ def api_import_students():
             "imported": imported,
             "skipped": skipped,
         })
-    except MarkError as e:
+    except (MarkError, FileError) as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
@@ -1825,7 +1903,7 @@ def api_sections():
              .filter(Student.section_id == section.id))
         total = Student.query.filter_by(section_id=section.id).count()
         at_risk = q.filter(Prediction.prediction_label == "At-Risk").count()
-        avg_cgpa = q.with_entities(db.func.avg(Prediction.avg_cgpa)).scalar() or 0
+        avg_cgpa = q.with_entities(avg_recorded(Prediction.avg_cgpa)).scalar() or 0
         student_rows = q.order_by(Prediction.risk_probability.desc()).all()
         rows.append({
             "id": section.id,
@@ -1845,7 +1923,7 @@ def api_sections():
                 "avg_cgpa": round(float(p.avg_cgpa or 0), 2),
                 "risk_level": p.risk_level,
                 "prediction": p.prediction_label,
-                "risk_prob": round(float(p.risk_probability or 0) * 100, 1),
+                "risk_prob": risk_pct(p),
             } for s, p in student_rows],
         })
     return jsonify({"sections": rows})
@@ -1864,12 +1942,24 @@ def section_template():
         "StudyTimeWeekly": 10, "StudyMethod": "Mixed",
         "Tutoring": "No", "Extracurricular": "Yes",
         "Sports": "No", "Music": "No", "Volunteering": "Yes",
-        "PredictionLabel": "Safe", "RiskLevel": "Low Risk", "RiskProbability": 0.18,
     })
    
     csv_text = pd.DataFrame([sample], columns=cols).to_csv(index=False)
     return Response(csv_text, mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename=section_sem{sem_depth}_template.csv"})
+
+
+def students_of_other_lecturers(df, lecturer_id) -> list[str]:
+    """IDs in the file that already belong to a class section of a different lecturer."""
+    ids = list(dict.fromkeys(
+        str(_row_value(row, *ID_KEYS, default="")).strip() for row in df.to_dict("records")))
+    taken = set()
+    for start in range(0, len(ids), 500):
+        taken.update(sid for (sid,) in db.session.query(Student.student_id)
+                     .join(ClassSection, Student.section_id == ClassSection.id)
+                     .filter(Student.student_id.in_(ids[start:start + 500]),
+                             ClassSection.lecturer_id != lecturer_id))
+    return [sid for sid in ids if sid in taken]
 
 
 @app.route("/api/sections/upload", methods=["POST"])
@@ -1879,18 +1969,20 @@ def upload_section():
     section_name = request.form.get("section_name", "").strip()
     current_semester = int(request.form.get("current_semester", 3))
     if not upload or not upload.filename or not section_name:
-        return jsonify({"success": False, "error": "Section name and CSV file are required."}), 400
-    if not upload.filename.lower().endswith(".csv"):
-        return jsonify({"success": False, "error": "Section onboarding currently accepts CSV files only."}), 400
+        return jsonify({"success": False, "error": "Section name and a CSV or Excel file are required."}), 400
     try:
-        df = fill_derived_columns(pd.read_csv(upload))
-        sem_depth = detect_semester_depth(df.columns)
-        required = {"StudentID", "PredictionLabel"}
-        missing = required - set(df.columns)
-        if missing:
-            return jsonify({"success": False, "error": f"Missing columns: {', '.join(sorted(missing))}"}), 400
-
+        df = fill_derived_columns(read_student_file(upload))
         lecturer_id = current_lecturer_id()
+        # Checked before anything is saved or trained, so a blocked file changes nothing
+        if blocked := students_of_other_lecturers(df, lecturer_id):
+            shown = ", ".join(blocked[:20]) + (f" and {len(blocked) - 20} more" if len(blocked) > 20 else "")
+            count = "1 student is" if len(blocked) == 1 else f"{len(blocked)} students are"
+            return jsonify({
+                "success": False,
+                "error": f"Nothing was uploaded: {count} already in another lecturer's class: {shown}. "
+                         "Remove them from the file, or ask the admin to move them to your section.",
+                "blocked_ids": blocked,
+            }), 409
         section = ClassSection.query.filter_by(
             lecturer_id=lecturer_id, section_name=section_name).first()
         if not section:
@@ -1898,7 +1990,6 @@ def upload_section():
                 lecturer_id=lecturer_id,
                 section_name=section_name,
                 current_semester=current_semester,
-                sem_depth=sem_depth,
             )
             db.session.add(section)
             db.session.flush()
@@ -1908,10 +1999,16 @@ def upload_section():
         safe_name = secure_filename(f"{section_name}_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}.csv")
         csv_path = os.path.join(UPLOAD_FOLDER, safe_name)
         df.to_csv(csv_path, index=False)
-        section.dataset_path = csv_path
-        model_name = train_model_for_section(csv_path, section)
+        try:
+            model_name = train_model_for_section(csv_path, section)
+            section.dataset_path = csv_path
+            model_note = f"Trained {model_name} sem-depth {section.sem_depth} model."
+        except TrainingSkipped as e:
+            # A plain student list still imports; any model the section already has is kept
+            os.remove(csv_path)
+            model_note = f"No section model was trained from this file: {e}."
 
-        imported = updated = skipped = 0
+        imported = updated = skipped = pending = 0
         for _, row in df.iterrows():
             row_dict = {str(k).strip(): v for k, v in row.to_dict().items()}
             student_id = str(_row_value(row_dict, "StudentID", "student_id", "Student_ID", "id", default="")).strip()
@@ -1927,21 +2024,28 @@ def upload_section():
             pred = Prediction.query.filter_by(student_id=student_id).first()
             if not pred:
                 pred = Prediction(student_id=student_id, risk_probability=0,
-                                  prediction_label="Safe", risk_level="Low Risk")
+                                  prediction_label=PENDING_LABEL, risk_level=PENDING_LEVEL)
                 db.session.add(pred)
             _sync_student_payload(student, pred, row_dict)
+            pending += 1 if is_pending(pred) else 0
             imported += 1 if is_new else 0
             updated += 0 if is_new else 1
 
+        if not imported + updated:
+            raise FileError("No students found: every row has a blank StudentID.")
         if session.get("active_section_id") is None:
             session["active_section_id"] = section.id
         db.session.commit()
+        message = f"{section.section_name}: {imported} added, {updated} updated, {skipped} skipped."
+        if pending:
+            message += f" {pending} not predicted yet: enter their marks to get a prediction."
         return jsonify({
             "success": True,
-            "message": f"{section.section_name}: {imported} added, {updated} updated, {skipped} skipped. Trained {model_name} sem-depth {section.sem_depth} model.",
+            "message": f"{message} {model_note}",
             "students_loaded": imported + updated,
+            "pending": pending,
         })
-    except MarkError as e:
+    except (MarkError, FileError) as e:
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
@@ -2001,7 +2105,7 @@ def api_update_student(student_id):
                 student_id=student.student_id,
                 sem1_cgpa=0, sem2_cgpa=0, sem3_cgpa=0, avg_cgpa=0,
                 overall_att=0, att_trend=0, risk_probability=0.0,
-                prediction_label="Safe", risk_level="Low Risk",
+                prediction_label=PENDING_LABEL, risk_level=PENDING_LEVEL,
             )
             db.session.add(pred)
         else:
@@ -2094,7 +2198,7 @@ def api_student_interventions(student_id):
         "student_name": student.full_name or "",
         "student_email": student.email or "",
         "risk_level": pred.risk_level if pred else None,
-        "risk_prob": round(float(pred.risk_probability or 0) * 100, 1) if pred else None,
+        "risk_prob": risk_pct(pred) if pred else None,
         "types": INTERVENTION_TYPES,
         "statuses": INTERVENTION_STATUSES,
         "interventions": [r.to_dict() for r in rows],
@@ -2274,6 +2378,7 @@ def api_risk_split():
     return jsonify({
         "Safe":    q.filter(Prediction.prediction_label == "Safe").count(),
         "At-Risk": q.filter(Prediction.prediction_label == "At-Risk").count(),
+        "Pending": q.filter(Prediction.prediction_label == PENDING_LABEL).count(),
     })
 
 
@@ -2295,6 +2400,9 @@ def api_ethnicity_risk():
                 Student.ethnicity,
                 db.func.count(Prediction.student_id).label("total"),
                 db.func.sum(db.case(
+                    (Prediction.prediction_label != PENDING_LABEL, 1), else_=0
+                )).label("predicted"),
+                db.func.sum(db.case(
                     (Prediction.prediction_label == "At-Risk", 1), else_=0
                 )).label("at_risk"))
             .join(Prediction, Student.student_id == Prediction.student_id)
@@ -2302,7 +2410,7 @@ def api_ethnicity_risk():
             .group_by(Student.ethnicity).all())
     result = [{"ethnicity": r.ethnicity,
                "total": r.total,
-               "at_risk_pct": round(r.at_risk / r.total * 100, 1) if r.total else 0}
+               "at_risk_pct": round(r.at_risk / r.predicted * 100, 1) if r.predicted else 0}
               for r in rows]
     return jsonify(sorted(result, key=lambda x: x["at_risk_pct"], reverse=True))
 
@@ -2314,6 +2422,9 @@ def api_gender_risk():
                 Student.gender,
                 db.func.count(Prediction.student_id).label("total"),
                 db.func.sum(db.case(
+                    (Prediction.prediction_label != PENDING_LABEL, 1), else_=0
+                )).label("predicted"),
+                db.func.sum(db.case(
                     (Prediction.prediction_label == "At-Risk", 1), else_=0
                 )).label("at_risk"))
             .join(Prediction, Student.student_id == Prediction.student_id)
@@ -2321,7 +2432,7 @@ def api_gender_risk():
             .group_by(Student.gender).all())
     return jsonify([{"gender": r.gender,
                      "total": r.total,
-                     "at_risk_pct": round(r.at_risk / r.total * 100, 1) if r.total else 0}
+                     "at_risk_pct": round(r.at_risk / r.predicted * 100, 1) if r.predicted else 0}
                     for r in rows])
 
 
@@ -2329,9 +2440,9 @@ def api_gender_risk():
 @login_required
 def api_cgpa_trend():
     avg = scoped_prediction_query().with_entities(
-        db.func.avg(Prediction.sem1_cgpa),
-        db.func.avg(Prediction.sem2_cgpa),
-        db.func.avg(Prediction.sem3_cgpa),
+        avg_recorded(Prediction.sem1_cgpa),
+        avg_recorded(Prediction.sem2_cgpa),
+        avg_recorded(Prediction.sem3_cgpa),
     ).first()
     return jsonify({
         "Sem 1": round(float(avg[0] or 0), 3),
@@ -2345,7 +2456,7 @@ def api_cgpa_trend():
 def api_study_method():
     rows = (db.session.query(
                 Student.study_method,
-                db.func.avg(Prediction.avg_cgpa).label("avg_cgpa"))
+                avg_recorded(Prediction.avg_cgpa).label("avg_cgpa"))
             .join(Prediction, Student.student_id == Prediction.student_id)
             .filter(lecturer_section_filter())
             .group_by(Student.study_method).all())
@@ -2384,7 +2495,8 @@ def api_attendance_risk():
     for lo, hi, label in bins:
         q = scoped_prediction_query()
         total   = q.filter(
-            Prediction.overall_att.between(lo, hi)).count()
+            Prediction.overall_att.between(lo, hi),
+            Prediction.prediction_label != PENDING_LABEL).count()
         at_risk = q.filter(
             Prediction.overall_att.between(lo, hi),
             Prediction.prediction_label == "At-Risk").count()
@@ -2398,7 +2510,7 @@ def api_attendance_risk():
 def api_parental_education():
     rows = (db.session.query(
                 Student.parental_education,
-                db.func.avg(Prediction.avg_cgpa).label("avg_cgpa"))
+                avg_recorded(Prediction.avg_cgpa).label("avg_cgpa"))
             .join(Prediction, Student.student_id == Prediction.student_id)
             .filter(lecturer_section_filter())
             .group_by(Student.parental_education).all())
@@ -2444,7 +2556,7 @@ def api_students():
          "avg_cgpa":   round(float(p.avg_cgpa    or 0), 2),
          "prediction": p.prediction_label,
          "risk_level": p.risk_level,
-         "risk_prob":  round(float(p.risk_probability) * 100, 1)}
+         "risk_prob":  risk_pct(p)}
         for s, p in rows
     ]
     return jsonify({"total": total_rows, "page": page,

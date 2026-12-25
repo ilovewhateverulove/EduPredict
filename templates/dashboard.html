@@ -116,6 +116,8 @@ return nativeFetch.call(this,input,init);};})();
   .risk-banner.medium { background: var(--med-bg);  border-color: var(--med-line);  --tier-ink: var(--med-ink);  --tier: var(--med); }
   .risk-banner.low    { background: var(--low-bg);  border-color: var(--low-line);  --tier-ink: var(--low-ink);  --tier: var(--low); }
 
+  .risk-banner.pending { background: var(--snow); border-color: var(--border2); --tier-ink: var(--ink); --tier: var(--muted); }
+
   .banner-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
   .avatar { width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; border: 2px solid var(--tier); background: var(--white); }
   .banner-title { font-size: var(--fs-title); font-weight: 800; line-height: 1.25; color: var(--tier-ink); text-wrap: balance; }
@@ -313,7 +315,7 @@ return nativeFetch.call(this,input,init);};})();
 </header>
 
 <!-- Risk Banner -->
-{% set risk_class = 'high' if student.risk_level == 'High Risk' else ('medium' if student.risk_level == 'Medium Risk' else 'low') %}
+{% set risk_class = 'pending' if student.pending else 'high' if student.risk_level == 'High Risk' else ('medium' if student.risk_level == 'Medium Risk' else 'low') %}
 <section class="risk-banner {{ risk_class }}" aria-labelledby="studentHeading">
   <div class="banner-left">
     <svg class="avatar" viewBox="0 0 54 54" aria-hidden="true" focusable="false">
@@ -321,7 +323,7 @@ return nativeFetch.call(this,input,init);};})();
       <path d="M10 46c2.5-9 9.3-13.5 17-13.5S41.5 37 44 46a23 23 0 0 1-34 0z" fill="#9CA3AF"/>
     </svg>
     <div>
-      <h1 class="banner-title" id="studentHeading">{% if student.name %}{{ student.name }} · {% endif %}{{ student.prediction }} — {{ student.risk_level }}</h1>
+      <h1 class="banner-title" id="studentHeading">{% if student.name %}{{ student.name }} · {% endif %}{% if student.pending %}Not predicted yet{% else %}{{ student.prediction }} — {{ student.risk_level }}{% endif %}</h1>
       <div class="banner-chips">
         <button type="button" class="chip" id="copyIdChip" data-id="{{ student.id }}" data-tip="Click to copy ID"
                 aria-label="Copy student ID {{ student.id }}">
@@ -331,7 +333,8 @@ return nativeFetch.call(this,input,init);};})();
         <span class="chip"><span class="chip-key">Age</span><span class="num">{{ student.age }}</span></span>
         <span class="chip chip-status">
           <span class="chip-dot" aria-hidden="true"></span>
-          {% if student.risk_level == 'High Risk' %}Immediate attention recommended
+          {% if student.pending %}Waiting for marks
+          {% elif student.risk_level == 'High Risk' %}Immediate attention recommended
           {% elif student.risk_level == 'Medium Risk' %}Monitor closely: some risk factors need improvement
           {% else %}Performing well. Keep up the good work!{% endif %}
         </span>
@@ -341,7 +344,7 @@ return nativeFetch.call(this,input,init);};})();
   </div>
   <div class="risk-prob">
     <span class="risk-prob-label">Risk next semester</span>
-    <span class="risk-prob-val num">{{ student.risk_prob }}%</span>
+    <span class="risk-prob-val num">{% if student.pending %}—{% else %}{{ student.risk_prob }}%{% endif %}</span>
   </div>
 </section>
 
@@ -349,6 +352,12 @@ return nativeFetch.call(this,input,init);};})();
 <main class="main">
 
 
+  {% if student.no_results %}
+  <section class="card" aria-labelledby="noResultsTitle">
+    <h2 class="card-title" id="noResultsTitle">No marks recorded yet</h2>
+    <p class="card-sub">CGPA, attendance and the risk prediction appear here once marks have been entered.</p>
+  </section>
+  {% else %}
   <section aria-labelledby="kpiHeading">
     <h2 class="sr-only" id="kpiHeading">Key figures</h2>
     <ul class="kpi-row">
@@ -499,6 +508,7 @@ return nativeFetch.call(this,input,init);};})();
       <span class="t-bad">Below threshold</span>
     </p>
   </div>
+  {% endif %}
 
 
   <div class="bottom-row">
@@ -564,7 +574,9 @@ return nativeFetch.call(this,input,init);};})();
       <div class="section-rule">
         <h3 class="sub-title">Risk factor summary</h3>
         <ul class="factor-list">
-          {% if not student.risk_factors | selectattr('level', 'equalto', 'high') | list %}
+          {% if student.pending %}
+          <li class="factor warn">Not assessed yet: no marks to work from</li>
+          {% elif not student.risk_factors | selectattr('level', 'equalto', 'high') | list %}
           {% set ok = student.prediction != 'At-Risk' %}
           <li class="factor {{ 'ok' if ok else 'warn' }}">
             {% if ok %}No critical risk factors in the latest semester
@@ -619,6 +631,7 @@ return nativeFetch.call(this,input,init);};})();
     p.textContent = "The chart couldn't load. " + canvas.getAttribute('aria-label');
     canvas.parentElement.appendChild(p);
   };
+  if (!document.getElementById('cgpaChart')) return;  // no marks recorded yet
   if (typeof Chart === 'undefined') { chartFail('cgpaChart'); chartFail('marksChart'); return; }
 
   Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
