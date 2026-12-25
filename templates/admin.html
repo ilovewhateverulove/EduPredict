@@ -457,16 +457,6 @@ tr:hover td{background:rgba(124,58,237,0.02)}
           <canvas id="riskTierChart" height="210"></canvas>
         </div>
       </div>
-      <div class="grid-2">
-        <div class="chart-card cc-t">
-          <div class="card-hd"><div class="card-title">At-risk rate by ethnicity</div><div class="card-sub">% flagged per group</div></div>
-          <canvas id="ethnicChart" height="200"></canvas>
-        </div>
-        <div class="chart-card cc-b">
-          <div class="card-hd"><div class="card-title">At-risk rate by gender</div><div class="card-sub">% flagged per gender</div></div>
-          <canvas id="genderChart" height="200"></canvas>
-        </div>
-      </div>
     </div>
 
     <!-- ACADEMIC TRENDS -->
@@ -859,18 +849,15 @@ function failBox(id,retry){const el=document.getElementById(id);if(el)el.innerHT
 function chartFail(ids){ids.forEach(id=>{const c=document.getElementById(id),card=c&&c.closest('.chart-card');if(card&&!card.querySelector('.chart-err'))c.style.display='none';card.querySelector('.card-hd').insertAdjacentHTML('beforeend','<div class="chart-err" role="status">Couldn\'t load this chart. Refresh the page to try again.</div>');});}
 
 async function loadOverview(){try{
-  const [split,levels,ethnic,gender]=await Promise.all([
+  const [split,levels]=await Promise.all([
     fetch('/api/risk-split').then(r=>r.json()),fetch('/api/risk-levels').then(r=>r.json()),
-    fetch('/api/ethnicity-risk').then(r=>r.json()),fetch('/api/gender-risk').then(r=>r.json()),
   ]);
   const pend=split.Pending?[split.Pending]:[];
   mkDonut('donutChart',['Safe','At-Risk',...pend.map(()=>'Not predicted')],[split.Safe,split['At-Risk'],...pend],[PAL.emerald,PAL.rose,'#9CA3AF'],{show:true});
   mkBar('riskTierChart',['High Risk','Medium Risk','Low Risk'],[levels['High Risk'],levels['Medium Risk'],levels['Low Risk']],[PAL.rose,PAL.amber,PAL.emerald],'','',{show:true});
-  mkHBar('ethnicChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),multi(ethnic.length),'At-risk rate (%)','',{show:true,suffix:'%'});
-  mkHBar('genderChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue],'At-risk rate (%)','',{show:true,suffix:'%'});
   const highRiskBadge=document.getElementById('high-risk-badge');
   if(highRiskBadge)highRiskBadge.textContent=levels['High Risk'];
-}catch(e){chartFail(['donutChart','riskTierChart','ethnicChart','genderChart']);}}
+}catch(e){chartFail(['donutChart','riskTierChart']);}}
 
 async function loadAcademic(){try{
   const [trend,attRisk,passRate,parentEdu]=await Promise.all([
