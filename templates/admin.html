@@ -165,6 +165,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
 .bl{background:var(--low-lt);color:var(--low);border-color:var(--low-border)}
 .br{background:var(--high-lt);color:var(--high);border-color:var(--high-border)}
 .bs{background:var(--low-lt);color:var(--low);border-color:var(--low-border)}
+.bn{background:var(--snow);color:var(--muted);border-color:var(--border2)}
 .prob-cell{display:flex;align-items:center;gap:7px}
 .prob-bar{flex:0 0 56px;height:5px;background:var(--paper);border-radius:3px;overflow:hidden}
 .prob-fill{height:100%;border-radius:3px}
@@ -423,15 +424,15 @@ tr:hover td{background:rgba(124,58,237,0.02)}
       <div class="kpi-row">
         <div class="kpi kv-v" style="animation-delay:.00s">
           <div class="kpi-top"><div class="kpi-label">Total students</div><div class="kpi-icon ki-v">👤</div></div>
-          <div class="kpi-val kc">{{ stats.total }}</div><div class="kpi-sub">In dataset</div>
+          <div class="kpi-val kc">{{ stats.total }}</div><div class="kpi-sub">{% if stats.pending %}{{ stats.pending }} not predicted yet{% else %}In dataset{% endif %}</div>
         </div>
         <div class="kpi kv-r" style="animation-delay:.04s">
           <div class="kpi-top"><div class="kpi-label">At-risk</div><div class="kpi-icon ki-r">⚠</div></div>
-          <div class="kpi-val kd">{{ stats.at_risk }}</div><div class="kpi-sub">{{ stats.at_risk_pct }}% of students · risk probability 50% or higher</div>
+          <div class="kpi-val kd">{{ stats.at_risk }}</div><div class="kpi-sub">{{ stats.at_risk_pct }}% of {% if stats.pending %}predicted {% endif %}students · risk probability 50% or higher</div>
         </div>
         <div class="kpi kv-e" style="animation-delay:.08s">
           <div class="kpi-top"><div class="kpi-label">Safe</div><div class="kpi-icon ki-e">✓</div></div>
-          <div class="kpi-val ke">{{ stats.safe }}</div><div class="kpi-sub">{{ stats.safe_pct }}% of students</div>
+          <div class="kpi-val ke">{{ stats.safe }}</div><div class="kpi-sub">{{ stats.safe_pct }}% of {% if stats.pending %}predicted {% endif %}students</div>
         </div>
         <div class="kpi kv-r" style="animation-delay:.12s">
           <div class="kpi-top"><div class="kpi-label">High risk</div><div class="kpi-icon ki-r">🔴</div></div>
@@ -495,13 +496,13 @@ tr:hover td{background:rgba(124,58,237,0.02)}
     <div id="sec-classes" class="section">
       <div class="page-hd">
         <div class="page-title">My Classes</div>
-        <div class="page-sub">Upload a CSV per class section, train a section-scoped model, and switch dashboard context.</div>
+        <div class="page-sub">Upload a student list for each class section. Only StudentID is required. Add marks to get risk predictions, or known results (PredictionLabel) to train a model for the section.</div>
       </div>
       <form class="upload-panel" id="sectionUploadForm" enctype="multipart/form-data">
         <div><label for="up_name">Section name</label><input id="up_name" name="section_name" placeholder="{{ active_section.section_name if active_section else 'CS101-A' }}" required></div>
         <div><label for="up_sem">Current semester</label><select id="up_sem" name="current_semester"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
-        <div><label for="up_file">CSV file</label><input id="up_file" name="csv_file" type="file" accept=".csv" required></div>
-        <button class="btn-action btn-prim" type="submit">Upload & Train</button>
+        <div><label for="up_file">CSV or Excel file</label><input id="up_file" name="csv_file" type="file" accept=".csv,.xlsx" required></div>
+        <button class="btn-action btn-prim" type="submit">Upload class</button>
       </form>
       <div id="sectionUploadMsg" class="inline-msg" role="status"></div>
       <div class="act-btns" style="margin-bottom:14px">
@@ -520,7 +521,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <div><div class="page-title">All Students</div><div class="page-sub">Sorted by highest risk probability. Click ID to view dashboard.</div></div>
         <div class="act-btns">
           <button onclick="openAddModal()" class="btn-action btn-prim">+ Add student</button>
-          <input id="batchFile" type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="uploadBatchFile()">
+          <input id="batchFile" type="file" accept=".csv,.xlsx" style="display:none" onchange="uploadBatchFile()">
           <button onclick="document.getElementById('batchFile').click()" class="btn-action btn-ghost">⬆ Upload CSV</button>
         </div>
       </div>
@@ -534,6 +535,7 @@ tr:hover td{background:rgba(124,58,237,0.02)}
         <button class="flt-btn risk-flt fh" onclick="setFilter('High Risk',this)">High risk</button>
         <button class="flt-btn risk-flt fm" onclick="setFilter('Medium Risk',this)">Medium</button>
         <button class="flt-btn risk-flt fl" onclick="setFilter('Low Risk',this)">Low risk</button>
+        <button class="flt-btn risk-flt" onclick="setFilter('Not Predicted',this)">Not predicted</button>
         <span class="count-lbl" id="tbl-count" aria-live="polite"></span>
       </div>
       <div class="tbl-wrap">
@@ -861,7 +863,8 @@ async function loadOverview(){try{
     fetch('/api/risk-split').then(r=>r.json()),fetch('/api/risk-levels').then(r=>r.json()),
     fetch('/api/ethnicity-risk').then(r=>r.json()),fetch('/api/gender-risk').then(r=>r.json()),
   ]);
-  mkDonut('donutChart',['Safe','At-Risk'],[split.Safe,split['At-Risk']],[PAL.emerald,PAL.rose],{show:true});
+  const pend=split.Pending?[split.Pending]:[];
+  mkDonut('donutChart',['Safe','At-Risk',...pend.map(()=>'Not predicted')],[split.Safe,split['At-Risk'],...pend],[PAL.emerald,PAL.rose,'#9CA3AF'],{show:true});
   mkBar('riskTierChart',['High Risk','Medium Risk','Low Risk'],[levels['High Risk'],levels['Medium Risk'],levels['Low Risk']],[PAL.rose,PAL.amber,PAL.emerald],'','',{show:true});
   mkHBar('ethnicChart',ethnic.map(d=>d.ethnicity),ethnic.map(d=>d.at_risk_pct),multi(ethnic.length),'At-risk rate (%)','',{show:true,suffix:'%'});
   mkHBar('genderChart',gender.map(d=>d.gender),gender.map(d=>d.at_risk_pct),[PAL.violet,PAL.blue],'At-risk rate (%)','',{show:true,suffix:'%'});
@@ -896,9 +899,9 @@ let curPage=1,curRisk='all',srchTimer;
 function debounceSearch(){clearTimeout(srchTimer);srchTimer=setTimeout(()=>{curPage=1;loadStudents();},320);}
 function setFilter(risk,btn){curRisk=risk;curPage=1;document.querySelectorAll('.risk-flt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadStudents();}
 function changePage(dir){curPage+=dir;loadStudents();}
-function rBadge(l){if(l==='High Risk')return`<span class="badge bh">High</span>`;if(l==='Medium Risk')return`<span class="badge bm">Medium</span>`;return`<span class="badge bl">Low</span>`;}
-function pBadge(p){return p==='At-Risk'?`<span class="badge br">At-Risk</span>`:`<span class="badge bs">Safe</span>`;}
-function probCell(prob){const c=prob>=70?'#DC2626':prob>=40?'#D97706':'#059669';return`<div class="prob-cell"><div class="prob-bar"><div class="prob-fill" style="width:${prob}%;background:${c}"></div></div><span class="prob-txt">${prob}%</span></div>`;}
+function rBadge(l){if(l==='Not Predicted')return`<span class="badge bn">Not predicted</span>`;if(l==='High Risk')return`<span class="badge bh">High</span>`;if(l==='Medium Risk')return`<span class="badge bm">Medium</span>`;return`<span class="badge bl">Low</span>`;}
+function pBadge(p){if(p==='Pending')return`<span class="badge bn">Pending</span>`;return p==='At-Risk'?`<span class="badge br">At-Risk</span>`:`<span class="badge bs">Safe</span>`;}
+function probCell(prob){if(prob==null)return'-';const c=prob>=70?'#DC2626':prob>=40?'#D97706':'#059669';return`<div class="prob-cell"><div class="prob-bar"><div class="prob-fill" style="width:${prob}%;background:${c}"></div></div><span class="prob-txt">${prob}%</span></div>`;}
 
 
 function reloadStudentViews(){
@@ -1042,7 +1045,7 @@ async function loadIvHistory(){
   const today=new Date().toISOString().slice(0,10);
   data.interventions.forEach(i=>{i.overdue=i.follow_up_date&&i.follow_up_date<today&&i.status!=='Resolved';});
   document.getElementById('ivModalSub').textContent=[data.student_name,data.student_email,
-    data.risk_level?`Current risk: ${data.risk_level} (${data.risk_prob}%)`:''].filter(Boolean).join(' · ');
+    data.risk_level?(data.risk_prob==null?'Not predicted yet':`Current risk: ${data.risk_level} (${data.risk_prob}%)`):''].filter(Boolean).join(' · ');
   const typeSel=document.getElementById('iv_type');
   if(!typeSel.options.length){typeSel.innerHTML=data.types.map(t=>`<option>${t}</option>`).join('');
     document.getElementById('iv_status').innerHTML=data.statuses.map(t=>`<option>${t}</option>`).join('');}
@@ -1097,7 +1100,7 @@ async function loadLecturers(){
     <td style="font-weight:600">${esc(s.name)}${s.archived?' <span class="badge bm">archived</span>':''}</td>
     <td>Sem ${s.semester}</td><td>${s.students}</td>
     <td><select class="mini-select" aria-label="Assigned lecturer for ${esc(s.name)}" onchange="assignSection(${s.id},this.value)">${opts.map(o=>`<option value="${o.id}" ${o.id===s.lecturer_id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></td>
-  </tr>`).join(''):'<tr><td colspan="4" class="tbl-empty">No class sections yet. Lecturers create sections by uploading a CSV.</td></tr>';
+  </tr>`).join(''):'<tr><td colspan="4" class="tbl-empty">No class sections yet. Lecturers create sections by uploading a student list.</td></tr>';
 }
 
 document.getElementById('lecturerForm').addEventListener('submit',async e=>{
@@ -1202,7 +1205,7 @@ async function loadSections(){
   let data;try{data=await fetch('/api/sections').then(r=>r.json());}catch(e){failBox('sectionCards','loadSections');return;}
   // Only the section picked in the top-right dropdown is shown
   const s=data.sections.find(x=>x.active)||data.sections.find(x=>!x.archived);
-  if(!s){box.innerHTML='<div class="tbl-empty">No class sections yet. Upload a CSV above to create one.</div>';}
+  if(!s){box.innerHTML='<div class="tbl-empty">No class sections yet. Upload a student list above to create one.</div>';}
   else{box.innerHTML=`<div class="section-card">
     <div class="section-name">${esc(s.name)}</div>
     ${s.student_rows.length ? `<div class="tbl-scroll"><table>
@@ -1222,7 +1225,7 @@ document.getElementById('sectionUploadForm')?.addEventListener('submit',async e=
   e.preventDefault();
   const msg=document.getElementById('sectionUploadMsg'), form=new FormData(e.target);
   msg.className='inline-msg info';
-  msg.textContent='Uploading section and training model...';
+  msg.textContent='Uploading class…';
   try{const res=await fetch('/api/sections/upload',{method:'POST',body:form});const data=await res.json();
     if(data.success){msg.className='inline-msg ok';msg.textContent=data.message;e.target.reset();loadSections();}
     else{msg.className='inline-msg err';msg.textContent=data.error;}}
