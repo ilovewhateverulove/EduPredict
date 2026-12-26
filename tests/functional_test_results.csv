@@ -1,0 +1,25 @@
+﻿No.,Test case,Expected result,Actual result,Status
+T01,Student login with a valid ID and password,Personal dashboard opens,Redirected to /dashboard/1001; dashboard returned 200,Pass
+T02,Student login with a wrong password,Login refused with an error message,Error message shown; no session created,Pass
+T03,Student opens another student's dashboard,Access refused,Redirected to the homepage,Pass
+T04,Student opens the admin dashboard,Access refused,Blocked (HTTP 302),Pass
+T05,Form submitted without a CSRF token,Request rejected,Add-student request rejected with HTTP 400; nothing saved,Pass
+T06,Admin login with a wrong password,Login refused with an error message,Error message shown,Pass
+T07,Admin views and filters all students,All records listed; filter returns only the chosen risk level,"2,392 students listed; 161 High Risk after filtering",Pass
+T08,Admin adds a student with marks and absences,"Record saved; CGPA, attendance and grades calculated","Saved with 9 assessment rows; average CGPA 3.67, attendance 85.7%",Pass
+T09,Admin adds a student ID that already exists,Duplicate refused,Student ID 1001 already exists.,Pass
+T10,Risk prediction for a newly added weak student,System generates a risk probability and level,"Model predicts At-Risk, High Risk, 96.0% risk probability",Pass
+T11,Admin edits a student and raises the risk level,Record updated; risk level recalculated,Updated; risk recalculated from Low Risk to High Risk (96.0%),Pass
+T12,Admin deletes a student,Student and all related records removed,"Student, marks, attendance, prediction and interventions deleted; no records left behind",Pass
+T13,Admin imports students from a CSV file,New students added; existing IDs skipped,Imported 2 student(s). Skipped 1.,Pass
+T14,Admin creates a lecturer account,Account created and can log in,Account created; lecturer login succeeded,Pass
+T15,Lecturer uploads a labelled class CSV,"Section created, students added and section model trained","T1: 30 added, 0 updated, 0 skipped. Trained XGBoost sem-depth 3 model.",Pass
+T16,Lecturer uploads a class CSV without risk labels,System predicts the risk of each student with marks,Upload accepted: 15 students added. Risk predicted for the 12 with marks; the 3 without marks shown as Not Predicted,Pass
+T17,Lecturer opens a student from another lecturer's section,Access refused,Refused with HTTP 403,Pass
+T18,Lecturer records and resolves an intervention,"Action saved, listed and updated","Saved as Open, then updated to Resolved",Pass
+T19,Deactivated lecturer keeps using the system,Lecturer is signed out on the next request,Signed out; next login refused with a message,Pass
+T20,Manual prediction with strong Semester 3 marks,Low Risk result shown and logged,"Low Risk, 2.0% risk probability",Pass
+T21,Manual prediction with weak Semester 3 marks,High Risk result shown and logged,"High Risk, 99.4% risk probability; 2 entries in the live feed",Pass
+T22,Manual prediction with an out-of-range mark (quiz 500/20),Input rejected by the server,"Rejected: ""Semester 3 Math quiz must be between 0 and 20 (got 500)."" No prediction logged",Pass
+T23,AI advisor when Gemini is not configured,Clear message instead of a crash,Message shown: AI chat is not configured,Pass
+T24,"Dashboard response time with 2,392 students",Under 3 seconds,"0.03 s on average for the page over 10 loads (slowest 0.07 s, 2,442 students at this point)",Pass

@@ -200,15 +200,15 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
     </p>
   </div>
 
-  {% if confidence %}
+  {% if active_section or not xgboost_available %}
   <div class="info-strip" style="margin-top:0;margin-bottom:16px">
     <span class="ico" aria-hidden="true">&#9432;</span>
     <span>
-      Prediction based on {{ confidence.based_on }}.
       {% if active_section %}Active section: {{ active_section.section_name }}.{% endif %}
       {% if not xgboost_available %} New section training will use a fallback estimator until <code>xgboost</code> is installed.{% endif %}
     </span>
   </div>
+  {% endif %}
   {% if risk_factors %}
   <section class="fcard" style="margin-top:-4px;margin-bottom:20px;animation-delay:.02s" aria-labelledby="rfTitle">
     <h2 id="rfTitle">Risk factors</h2>
@@ -221,7 +221,6 @@ footer{text-align:center;padding:18px 32px;font-size:12px;color:var(--muted);bor
       {% endfor %}
     </ul>
   </section>
-  {% endif %}
   {% endif %}
 
   {% if prediction_text %}
