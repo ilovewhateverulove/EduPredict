@@ -446,14 +446,6 @@ def detect_semester_depth(columns) -> int:
     return 1
 
 
-def model_confidence(sem_depth: int) -> dict:
-    return {
-        3: {"label": "High", "pct": 90, "based_on": "Semester 1, 2, and 3 data"},
-        2: {"label": "Medium", "pct": 72, "based_on": "Semester 1 and 2 data"},
-        1: {"label": "Low", "pct": 48, "based_on": "Semester 1 data only"},
-    }.get(sem_depth, {"label": "Unavailable", "pct": 0, "based_on": "No semester history"})
-
-
 def expected_template_columns(sem_depth=3):
     cols = [
         "StudentID", "FullName", "Email", "Age", "Gender", "Ethnicity", "ParentalEducation",
@@ -2604,9 +2596,8 @@ def api_live_stats():
 @login_required
 def predict():
     active_section = get_active_section() if session.get("lecturer_logged_in") else None
-    confidence = model_confidence(active_section.sem_depth if active_section else 3)
     if request.method == "GET":
-        return render_template("predict.html", confidence=confidence,
+        return render_template("predict.html",
                                active_section=active_section,
                                xgboost_available=XGBOOST_AVAILABLE)
     try:
@@ -2698,7 +2689,6 @@ def predict():
                                risk_prob=f"{risk_prob*100:.1f}%",
                                risk_level=risk_lbl,
                                avg_cgpa=round(avg_cgpa, 2),
-                               confidence=confidence,
                                active_section=active_section,
                                model_note=model_note,
                                risk_factors=risk_factors,
@@ -2706,7 +2696,6 @@ def predict():
     except MarkError as e:
         db.session.rollback()
         return render_template("predict.html", errors=[str(e)],
-                               confidence=confidence,
                                active_section=active_section,
                                xgboost_available=XGBOOST_AVAILABLE)
     except Exception:
@@ -2716,7 +2705,6 @@ def predict():
         message = ("The prediction couldn't be run. Check that every mark, absence and study-hours "
                    "value is a number within its range, then try again.")
         return render_template("predict.html", errors=[message],
-                               confidence=confidence,
                                active_section=active_section,
                                xgboost_available=XGBOOST_AVAILABLE)
 
