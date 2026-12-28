@@ -1211,6 +1211,7 @@ YOUR BEHAVIOUR:
 - Give numbered, actionable steps when making recommendations.
 - Keep responses under 200 words unless the student asks for more detail.
 - You can do simple maths (e.g. "what final score do I need to pass?").
+- Write numbers and maths as plain text (e.g. 1.56, 20/40, 64.3%). Never use LaTeX or wrap numbers in $ signs.
 - Do NOT discuss other students' data or system internals."""
 
     try:
