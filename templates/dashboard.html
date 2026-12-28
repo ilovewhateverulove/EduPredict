@@ -994,8 +994,22 @@ return nativeFetch.call(this,input,init);};})();
       .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<em>$2</em>');
   }
 
+  // The model sometimes writes numbers as LaTeX ($1.56$); the chat shows plain text
+  function stripMath(s) {
+    const plain = t => t
+      .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
+      .replace(/\\(?:text|mathbf|mathrm)\{([^{}]*)\}/g, '$1')
+      .replace(/\\(?:geq|ge)\b/g, '≥').replace(/\\(?:leq|le)\b/g, '≤')
+      .replace(/\\times\b/g, '×').replace(/\\div\b/g, '÷').replace(/\\approx\b/g, '≈')
+      .replace(/\\(?:rightarrow|to)\b/g, '→')
+      .replace(/\\([%$#&_])/g, '$1');
+    return s
+      .replace(/\$\$([^$]+)\$\$/g, (_, t) => plain(t.trim()))
+      .replace(/\$(?!\s)([^$\n]*[^$\s])\$(?!\d)/g, (_, t) => plain(t));
+  }
+
   function renderMd(text) {
-    const lines = esc(String(text).replace(/\r\n?/g, '\n')).split('\n');
+    const lines = esc(stripMath(String(text)).replace(/\r\n?/g, '\n')).split('\n');
     const out = [];
     let list = null, para = [];
     const flushPara = () => { if (para.length) { out.push('<p>' + inline(para.join('<br>')) + '</p>'); para = []; } };
